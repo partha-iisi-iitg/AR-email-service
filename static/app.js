@@ -139,6 +139,13 @@ document.addEventListener('DOMContentLoaded', () => {
     renderSidebar(page);
     updateNotificationBadge();
     
+    // Auth Check: If on a protected page, verify we can reach the stats or similar
+    if (page !== 'login') {
+        fetch(`${API_BASE}/stats`).then(res => {
+            if (res.status === 401) window.location.href = 'login.html';
+        });
+    }
+
     if (page === 'dashboard') {
         loadStats();
         loadStudents();
@@ -181,9 +188,19 @@ function renderSidebar(activePage) {
                     <span><i class="fas fa-bell"></i>&nbsp; Notifications</span>
                     <span id="navBadge" class="badge" style="background:#e11d48; padding:2px 8px; border-radius:10px; font-size:0.7rem; display:none">0</span>
                 </a>
+            <li>
+                <a href="#" onclick="logoutUser()" style="color:var(--danger)">
+                    <span><i class="fas fa-sign-out-alt"></i>&nbsp; Logout</span>
+                </a>
             </li>
         </ul>
     `;
+}
+
+async function logoutUser() {
+    if (!confirm("Are you sure you want to logout?")) return;
+    await fetch(`${API_BASE}/logout`, { method: 'POST' });
+    window.location.href = 'login.html';
 }
 
 async function updateNotificationBadge() {
