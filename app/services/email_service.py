@@ -28,25 +28,39 @@ def send_email(to_email, subject, body, account):
         print(f"DEBUG EMAIL ERROR: {str(e)}")
         return False
 
-def generate_reminder_email(examiner_name, student_name, acknowledgment_url):
-    subject = f"Reminder: PhD Thesis Evaluation - {student_name}"
-    body = f"""
-    <html>
-    <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
-        <h2 style="color: #2c3e50;">PhD Thesis Evaluation Reminder</h2>
-        <p>Dear Prof. {examiner_name},</p>
-        <p>This is a polite reminder regarding the evaluation of the PhD thesis of <b>{student_name}</b>.</p>
-        <p>We would appreciate it if you could acknowledge the receipt of the thesis by clicking the link below:</p>
-        <p style="margin: 30px 0;">
-            <a href="{acknowledgment_url}" 
-               style="background-color: #3498db; color: white; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-weight: bold;">
-               Acknowledge Receipt
-            </a>
-        </p>
-        <p>If you have already acknowledged or submitted your report, please ignore this email.</p>
-        <br>
-        <p>Regards,<br>Office of Academic Affairs</p>
-    </body>
-    </html>
-    """
-    return subject, body
+def generate_reminder_email(examiner_name, student_name, acknowledgment_url, attempt_number=1):
+    templates = {
+        1: {
+            "subject": f"Invitation: PhD Thesis Examination - {student_name}",
+            "body": f"""
+                <p>Dear {examiner_name},</p>
+                <p>We are pleased to invite you to examine the PhD thesis of <b>{student_name}</b>.</p>
+                <p>Please click the button below to acknowledge receipt of this invitation:</p>
+                <p><a href="{acknowledgment_url}" style="background:#4f46e5; color:white; padding:10px 20px; text-decoration:none; border-radius:5px; display:inline-block;">Acknowledge Receipt</a></p>
+                <p>Best Regards,<br>Academic Office</p>
+            """
+        },
+        2: {
+            "subject": f"Reminder: PhD Thesis Examination - {student_name}",
+            "body": f"""
+                <p>Dear {examiner_name},</p>
+                <p>This is a follow-up regarding the invitation to examine the PhD thesis of <b>{student_name}</b>.</p>
+                <p>If you have not already done so, please acknowledge the receipt by clicking below:</p>
+                <p><a href="{acknowledgment_url}" style="background:#4f46e5; color:white; padding:10px 20px; text-decoration:none; border-radius:5px; display:inline-block;">Acknowledge Receipt</a></p>
+                <p>Thank you for your time.</p>
+            """
+        },
+        3: {
+            "subject": f"Final Reminder: PhD Thesis Examination - {student_name}",
+            "body": f"""
+                <p>Dear {examiner_name},</p>
+                <p>This is the <b>final reminder</b> regarding the thesis examination for <b>{student_name}</b>.</p>
+                <p style="color:red;"><b>Warning:</b> If you do not respond shortly, this invitation link will expire and we will proceed with an alternate examiner.</p>
+                <p><a href="{acknowledgment_url}" style="background:#ef4444; color:white; padding:10px 20px; text-decoration:none; border-radius:5px; display:inline-block;">Acknowledge Now</a></p>
+                <p>Best Regards,<br>Academic Office</p>
+            """
+        }
+    }
+    
+    t = templates.get(attempt_number, templates[1])
+    return t["subject"], t["body"]

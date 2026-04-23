@@ -101,7 +101,7 @@ async def trigger_first_email(examiner_id: int, account_id: int):
             raise HTTPException(status_code=404, detail="Examiner or Account not found")
         
         ack_url = f"{os.getenv('APP_URL')}/api/public/acknowledge/{ex['acknowledgment_token']}"
-        subject, body = generate_reminder_email(ex['name'], ex['student_name'], ack_url)
+        subject, body = generate_reminder_email(ex['name'], ex['student_name'], ack_url, 1)
         
         success = send_email(ex['email'], subject, body, acc)
         

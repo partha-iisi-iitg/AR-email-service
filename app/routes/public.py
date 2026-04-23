@@ -11,11 +11,27 @@ async def acknowledge_receipt(token: str):
     
     try:
         # Find examiner by token
-        cursor.execute("SELECT id, name FROM examiners WHERE acknowledgment_token = %s", (token,))
+        cursor.execute("SELECT id, name, status FROM examiners WHERE acknowledgment_token = %s", (token,))
         examiner = cursor.fetchone()
         
         if not examiner:
-            return "<html><body><h1>Invalid or expired token.</h1></body></html>"
+            return "<html><body><h1>Invalid or Error: Token not found.</h1></body></html>"
+            
+        if examiner['status'] == 'acknowledged':
+            return "<html><body><h1 style='color:blue'>Already Acknowledged</h1><p>You have already acknowledged this invitation. Thank you!</p></body></html>"
+
+        if examiner['status'] == 'skipped':
+            return """
+            <html>
+            <body style="font-family: sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; background-color: #fdd;">
+                <div style="background: white; padding: 2rem; border-radius: 8px; text-align: center; border: 2px solid #f88;">
+                    <h1 style="color: #d33;">Link Expired</h1>
+                    <p>We're sorry, this invitation has expired because a response was not received in time.</p>
+                    <p>We have proceeded with an alternative examiner for this thesis.</p>
+                </div>
+            </body>
+            </html>
+            """
         
         # Update status
         cursor.execute(

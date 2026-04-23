@@ -31,8 +31,9 @@ def check_reminders():
         pending_reminders = cursor.fetchall()
         
         for rem in pending_reminders:
+            new_attempt = rem['sent_count'] + 1
             ack_url = f"{os.getenv('APP_URL')}/api/public/acknowledge/{rem['acknowledgment_token']}"
-            subject, body = generate_reminder_email(rem['name'], rem['student_name'], ack_url)
+            subject, body = generate_reminder_email(rem['name'], rem['student_name'], ack_url, new_attempt)
             
             account = {
                 'email': rem['acc_email'],
@@ -104,7 +105,8 @@ def check_reminders():
                             cursor.execute("SELECT name FROM students WHERE id = %s", (sid,))
                             s_name = cursor.fetchone()['name']
                             
-                            subject, body = generate_reminder_email(next_ex['name'], s_name, ack_url)
+                            # Backup activation is always the 'first' email (attempt 1)
+                            subject, body = generate_reminder_email(next_ex['name'], s_name, ack_url, 1)
                             
                             if send_email(next_ex['email'], subject, body, acc):
                                 cursor.execute("""
