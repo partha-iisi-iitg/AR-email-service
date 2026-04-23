@@ -1,0 +1,32 @@
+# Virtual Environment
+venv/
+ENV/
+env/
+.venv/
+
+# Environment Variables (Sensitive)
+.env
+
+# Python Cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDEs
+.vscode/
+.idea/
+
+# Database & Logs
+*.db
+*.log
+audit_logs.json
+
+# Test Reports & Data
+*.xlsx
+*.csv
+!sample_template.csv
+system_test_report.xlsx
+
+# OS files
+.DS_Store
+Thumbs.db
