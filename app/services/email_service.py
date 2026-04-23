@@ -28,15 +28,15 @@ def send_email(to_email, subject, body, account):
         print(f"DEBUG EMAIL ERROR: {str(e)}")
         return False
 
-def generate_reminder_email(examiner_name, student_name, acknowledgment_url, attempt_number=1):
+def generate_reminder_email(examiner_name, student_name, roll_no, acknowledgment_url, attempt_number=1):
     reject_url = acknowledgment_url.replace("/acknowledge/", "/reject/")
     
     templates = {
         1: {
-            "subject": f"Invitation: PhD Thesis Examination - {student_name}",
+            "subject": f"Invitation: PhD Thesis Examination - {student_name} (Roll No: {roll_no})",
             "body": f"""
                 <p>Dear {examiner_name},</p>
-                <p>We are pleased to invite you to examine the PhD thesis of <b>{student_name}</b>.</p>
+                <p>We are pleased to invite you to examine the PhD thesis of <b>{student_name}</b> (Roll No: {roll_no}).</p>
                 <p>Please click below to let us know your availability:</p>
                 <div style="margin:20px 0;">
                     <a href="{acknowledgment_url}" style="background:#4f46e5; color:white; padding:10px 20px; text-decoration:none; border-radius:5px; display:inline-block; margin-right:10px;">Acknowledge Receipt</a>
@@ -46,10 +46,10 @@ def generate_reminder_email(examiner_name, student_name, acknowledgment_url, att
             """
         },
         2: {
-            "subject": f"Reminder: PhD Thesis Examination - {student_name}",
+            "subject": f"Reminder: PhD Thesis Examination - {student_name} (Roll No: {roll_no})",
             "body": f"""
                 <p>Dear {examiner_name},</p>
-                <p>This is a follow-up regarding the invitation to examine the PhD thesis of <b>{student_name}</b>.</p>
+                <p>This is a follow-up regarding the invitation to examine the PhD thesis of <b>{student_name}</b> (Roll No: {roll_no}).</p>
                 <p>Please let us know if you can proceed by clicking one of the options below:</p>
                 <div style="margin:20px 0;">
                     <a href="{acknowledgment_url}" style="background:#4f46e5; color:white; padding:10px 20px; text-decoration:none; border-radius:5px; display:inline-block; margin-right:10px;">Acknowledge Receipt</a>
@@ -59,10 +59,10 @@ def generate_reminder_email(examiner_name, student_name, acknowledgment_url, att
             """
         },
         3: {
-            "subject": f"Final Reminder: PhD Thesis Examination - {student_name}",
+            "subject": f"Final Reminder: PhD Thesis Examination - {student_name} (Roll No: {roll_no})",
             "body": f"""
                 <p>Dear {examiner_name},</p>
-                <p>This is the <b>final reminder</b> regarding the thesis examination for <b>{student_name}</b>.</p>
+                <p>This is the <b>final reminder</b> regarding the thesis examination for <b>{student_name}</b> (Roll No: {roll_no}).</p>
                 <p style="color:red;"><b>Warning:</b> If you do not respond shortly, this invitation link will expire.</p>
                 <div style="margin:20px 0;">
                     <a href="{acknowledgment_url}" style="background:#ef4444; color:white; padding:10px 20px; text-decoration:none; border-radius:5px; display:inline-block; margin-right:10px;">Acknowledge Now</a>

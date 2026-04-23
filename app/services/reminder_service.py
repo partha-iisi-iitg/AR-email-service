@@ -19,7 +19,7 @@ def check_reminders():
         interval_ago = datetime.now() - timedelta(days=interval_days)
         
         query = """
-            SELECT e.*, s.name as student_name, a.email as acc_email, a.password as acc_pass, a.smtp_host, a.smtp_port
+            SELECT e.*, s.name as student_name, s.roll_no, a.email as acc_email, a.password as acc_pass, a.smtp_host, a.smtp_port
             FROM examiners e
             JOIN students s ON e.student_id = s.id
             JOIN outlook_accounts a ON e.outlook_account_id = a.id
@@ -33,7 +33,7 @@ def check_reminders():
         for rem in pending_reminders:
             new_attempt = rem['sent_count'] + 1
             ack_url = f"{os.getenv('APP_URL')}/api/public/acknowledge/{rem['acknowledgment_token']}"
-            subject, body = generate_reminder_email(rem['name'], rem['student_name'], ack_url, new_attempt)
+            subject, body = generate_reminder_email(rem['name'], rem['student_name'], rem['roll_no'], ack_url, new_attempt)
             
             account = {
                 'email': rem['acc_email'],
@@ -123,10 +123,12 @@ def trigger_rotation(sid, is_indian, cursor):
             
             if acc:
                 ack_url = f"{os.getenv('APP_URL')}/api/public/acknowledge/{next_ex['acknowledgment_token']}"
-                cursor.execute("SELECT name FROM students WHERE id = %s", (sid,))
-                s_name = cursor.fetchone()['name']
+                cursor.execute("SELECT name, roll_no FROM students WHERE id = %s", (sid,))
+                student = cursor.fetchone()
+                s_name = student['name']
+                s_roll = student['roll_no']
                 
-                subject, body = generate_reminder_email(next_ex['name'], s_name, ack_url, 1)
+                subject, body = generate_reminder_email(next_ex['name'], s_name, s_roll, ack_url, 1)
                 
                 if send_email(next_ex['email'], subject, body, acc):
                     cursor.execute("""

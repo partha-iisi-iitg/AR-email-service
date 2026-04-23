@@ -83,6 +83,25 @@ async def delete_student(student_id: int):
         cursor.close()
         conn.close()
 
+@router.put("/students/{student_id}")
+async def update_student(student_id: int, data: dict):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("""
+            UPDATE students 
+            SET roll_no = %s, name = %s, department = %s 
+            WHERE id = %s
+        """, (data['roll_no'], data['name'], data['department'], student_id))
+        conn.commit()
+        return {"status": "success"}
+    except Exception as e:
+        conn.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cursor.close()
+        conn.close()
+
 @router.post("/trigger-first-email")
 async def trigger_first_email(examiner_id: int, account_id: int):
     conn = get_db_connection()
@@ -91,7 +110,7 @@ async def trigger_first_email(examiner_id: int, account_id: int):
     try:
         # Get examiner details
         cursor.execute("""
-            SELECT e.*, s.name as student_name 
+            SELECT e.*, s.name as student_name, s.roll_no 
             FROM examiners e 
             JOIN students s ON e.student_id = s.id 
             WHERE e.id = %s
@@ -107,7 +126,7 @@ async def trigger_first_email(examiner_id: int, account_id: int):
         
         ack_url = f"{os.getenv('APP_URL')}/api/public/acknowledge/{ex['acknowledgment_token']}"
         attempt = ex['sent_count'] + 1
-        subject, body = generate_reminder_email(ex['name'], ex['student_name'], ack_url, attempt)
+        subject, body = generate_reminder_email(ex['name'], ex['student_name'], ex['roll_no'], ack_url, attempt)
         
         success = send_email(ex['email'], subject, body, acc)
         

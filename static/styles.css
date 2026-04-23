@@ -419,3 +419,54 @@ input:focus {
     background: rgba(255,255,255,0.2);
     opacity: 1;
 }
+
+/* Pagination & Global Modals */
+.btn-pagination {
+    background: rgba(79, 70, 229, 0.08); /* Semi-transparent Indigo */
+    border: 1px solid rgba(79, 70, 229, 0.2);
+    color: #a5b4fc;
+    padding: 0.6rem 1.25rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.btn-pagination:hover:not(:disabled) {
+    background: var(--primary);
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(79, 70, 229, 0.4);
+    border-color: transparent;
+}
+
+.btn-pagination:disabled {
+    opacity: 0.2;
+    cursor: not-allowed;
+    filter: saturate(0);
+}
+
+.close-btn {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-size: 1.25rem;
+    line-height: 1;
+}
+
+.close-btn:hover {
+    background: #ef4444; /* Standard Red for Danger */
+    color: white;
+    transform: rotate(90deg);
+    border-color: transparent;
+}

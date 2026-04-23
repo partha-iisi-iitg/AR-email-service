@@ -9,14 +9,19 @@
 </head>
 <body data-page="students">
     <div class="dashboard">
-        <aside>
-            <h1>Supervisor Hub</h1>
+        <aside id="sidebar">
+            <h1 id="sidebarTitle">Research Hub</h1>
             <nav id="sidebarNav"></nav>
         </aside>
 
         <main>
             <header>
-                <h2>Manage Students</h2>
+                <div style="display:flex; align-items:center; gap: 1.5rem;">
+                    <button class="hamburger" onclick="toggleSidebar()" style="background:none; border:none; color:white; cursor:pointer; font-size:1.25rem;">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <h2>Manage Students</h2>
+                </div>
                 <span id="currentDate"></span>
             </header>
 
@@ -28,7 +33,7 @@
                 <table id="manageStudentTable">
                     <thead>
                         <tr>
-                            <th>ID / Roll No</th>
+                            <th>Roll No</th>
                             <th>Student Name</th>
                             <th>Department</th>
                             <th>Actions</th>
@@ -40,6 +45,34 @@
                 </table>
             </div>
         </main>
+    </div>
+
+    <!-- Edit Student Modal -->
+    <div id="editStudentModal" class="modal-overlay" onclick="if(event.target === this) closeModal('editStudentModal')">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Edit Student Details</h3>
+                <button class="close-btn" onclick="closeModal('editStudentModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Roll Number</label>
+                    <input type="text" id="editRoll" placeholder="e.g. 21010101">
+                </div>
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="editName" placeholder="e.g. John Doe">
+                </div>
+                <div class="form-group">
+                    <label>Department</label>
+                    <input type="text" id="editDept" placeholder="e.g. CSE">
+                </div>
+                <div style="margin-top: 1.5rem; display: flex; gap: 1rem;">
+                    <button class="btn btn-primary" style="flex:1" onclick="updateStudent()">Save Changes</button>
+                    <button class="btn" style="flex:1; background:rgba(255,255,255,0.05)" onclick="closeModal('editStudentModal')">Cancel</button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script src="app.js"></script>

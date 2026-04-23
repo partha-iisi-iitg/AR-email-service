@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,6 +8,7 @@
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
+
 <body data-page="dashboard">
     <div class="dashboard">
         <aside id="sidebar">
@@ -17,7 +19,8 @@
         <main>
             <header>
                 <div style="display:flex; align-items:center; gap: 1.5rem;">
-                    <button class="hamburger" onclick="toggleSidebar()" style="background:none; border:none; color:white; cursor:pointer; font-size:1.25rem;">
+                    <button class="hamburger" onclick="toggleSidebar()"
+                        style="background:none; border:none; color:white; cursor:pointer; font-size:1.25rem;">
                         <i class="fas fa-bars"></i>
                     </button>
                     <h2>Overview</h2>
@@ -59,14 +62,17 @@
                     <h3>Student Process Tracking</h3>
                     <div style="flex: 1; max-width: 400px; margin: 0 2rem;">
                         <div style="position: relative;">
-                            <i class="fas fa-search" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted);"></i>
-                            <input type="text" id="studentSearch" placeholder="Search by Name or Roll No..." 
+                            <i class="fas fa-search"
+                                style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted);"></i>
+                            <input type="text" id="studentSearch" placeholder="Search by Name or Roll No..."
                                 style="width: 100%; padding: 0.6rem 1rem 0.6rem 2.5rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 0.5rem; color: white;">
                         </div>
                     </div>
                     <div style="display: flex; align-items: center; gap: 1rem;">
                         <span style="font-size: 0.85rem; color: var(--text-muted);">Show</span>
-                        <select id="pageSizeSelect" style="background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 4px; color: white; padding: 0.2rem;" onchange="changePageSize()">
+                        <select id="pageSizeSelect"
+                            style="background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 4px; color: white; padding: 0.2rem;"
+                            onchange="changePageSize()">
                             <option value="10">10</option>
                             <option value="20">20</option>
                             <option value="50">50</option>
@@ -78,10 +84,14 @@
                     <thead>
                         <tr>
                             <th style="width: 50px;">S.No</th>
-                            <th data-sort="name" onclick="sortData('name')" style="cursor:pointer">Student Details <i class="fas fa-sort sort-icon"></i></th>
-                            <th data-sort="department" onclick="sortData('department')" style="cursor:pointer">Department <i class="fas fa-sort sort-icon"></i></th>
-                            <th data-sort="indian" onclick="sortData('indian')" style="cursor:pointer">Examiner Status (Indian) <i class="fas fa-sort sort-icon"></i></th>
-                            <th data-sort="foreign" onclick="sortData('foreign')" style="cursor:pointer">Examiner Status (Foreign) <i class="fas fa-sort sort-icon"></i></th>
+                            <th data-sort="name" onclick="sortData('name')" style="cursor:pointer">Student Details <i
+                                    class="fas fa-sort sort-icon"></i></th>
+                            <th data-sort="department" onclick="sortData('department')" style="cursor:pointer">
+                                Department <i class="fas fa-sort sort-icon"></i></th>
+                            <th data-sort="indian" onclick="sortData('indian')" style="cursor:pointer">Examiner Status
+                                (Indian) <i class="fas fa-sort sort-icon"></i></th>
+                            <th data-sort="foreign" onclick="sortData('foreign')" style="cursor:pointer">Examiner Status
+                                (Foreign) <i class="fas fa-sort sort-icon"></i></th>
                             <th>Action</th>
                         </tr>
                     </thead>
@@ -89,11 +99,15 @@
                         <!-- Data populated by JS -->
                     </tbody>
                 </table>
-                <div class="pagination-footer" style="padding: 1rem; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
-                    <div id="paginationInfo" style="font-size: 0.85rem; color: var(--text-muted);">Showing 0 to 0 of 0 entries</div>
+                <div class="pagination-footer"
+                    style="padding: 1rem; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+                    <div id="paginationInfo" style="font-size: 0.85rem; color: var(--text-muted);">Showing 0 to 0 of 0
+                        entries</div>
                     <div class="pagination-controls" style="display: flex; gap: 0.5rem;">
-                        <button class="btn" style="background:#334155; padding: 0.4rem 0.8rem;" onclick="prevPage()"><i class="fas fa-chevron-left"></i> Prev</button>
-                        <button class="btn" style="background:#334155; padding: 0.4rem 0.8rem;" onclick="nextPage()">Next <i class="fas fa-chevron-right"></i></button>
+                        <button class="btn btn-pagination" id="prevBtn" onclick="prevPage()"><i
+                                class="fas fa-chevron-left"></i> Prev</button>
+                        <button class="btn btn-pagination" id="nextBtn" onclick="nextPage()">Next <i
+                                class="fas fa-chevron-right"></i></button>
                     </div>
                 </div>
             </div>
@@ -104,9 +118,11 @@
     <div id="uploadModal" class="modal-overlay">
         <div class="modal">
             <h3>Upload Student List</h3>
-            <p style="color:var(--text-muted); margin-bottom:1rem">Select your .xlsx or .csv file containing examiner details.</p>
+            <p style="color:var(--text-muted); margin-bottom:1rem">Select your .xlsx or .csv file containing examiner
+                details.</p>
             <div style="margin-bottom: 1.5rem;">
-                <a href="sample_template.csv" download class="btn" style="background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: var(--accent); text-decoration: none;">
+                <a href="sample_template.csv" download class="btn"
+                    style="background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: var(--accent); text-decoration: none;">
                     <i class="fas fa-download"></i>&nbsp; Download Sample Template (.csv)
                 </a>
             </div>
@@ -123,9 +139,11 @@
             <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1rem;">
                 <div>
                     <h2 id="modalStudentName" style="margin-bottom: 0.2rem;"></h2>
-                    <div id="modalLinkedSender" style="font-size: 0.85rem; color: var(--accent); font-weight: 500;"></div>
+                    <div id="modalLinkedSender" style="font-size: 0.85rem; color: var(--accent); font-weight: 500;">
+                    </div>
                 </div>
-                <button onclick="closeModal('examinerModal')" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:1.5rem; padding:0 5px;">
+                <button onclick="closeModal('examinerModal')"
+                    style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:1.5rem; padding:0 5px;">
                     <i class="fas fa-times"></i>
                 </button>
             </div>
@@ -137,7 +155,8 @@
         <div class="modal" style="width: 850px; max-height: 90vh; overflow-y: auto;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem">
                 <h3 style="font-size:1.5rem">Add New PhD Student</h3>
-                <span style="color:var(--text-muted); cursor:pointer" onclick="closeModal('addStudentModal')"><i class="fas fa-times"></i></span>
+                <span style="color:var(--text-muted); cursor:pointer" onclick="closeModal('addStudentModal')"><i
+                        class="fas fa-times"></i></span>
             </div>
 
             <div class="modal-section">
@@ -157,32 +176,66 @@
                     </div>
                 </div>
             </div>
-            
+
             <div class="grid-2">
                 <div class="modal-section">
                     <h4><i class="fas fa-flag"></i> Indian Examiners</h4>
                     <div class="examiner-inputs" id="manualIndianList">
-                        <div class="examiner-row"><span>#1</span><div class="examiner-fields"><input type="text" class="manual-name indian-name" placeholder="Full Name"><input type="email" class="manual-email indian-email" placeholder="Email Address"></div></div>
-                        <div class="examiner-row"><span>#2</span><div class="examiner-fields"><input type="text" class="manual-name indian-name" placeholder="Full Name"><input type="email" class="manual-email indian-email" placeholder="Email Address"></div></div>
-                        <div class="examiner-row"><span>#3</span><div class="examiner-fields"><input type="text" class="manual-name indian-name" placeholder="Full Name"><input type="email" class="manual-email indian-email" placeholder="Email Address"></div></div>
-                        <div class="examiner-row"><span>#4</span><div class="examiner-fields"><input type="text" class="manual-name indian-name" placeholder="Full Name"><input type="email" class="manual-email indian-email" placeholder="Email Address"></div></div>
+                        <div class="examiner-row"><span>#1</span>
+                            <div class="examiner-fields"><input type="text" class="manual-name indian-name"
+                                    placeholder="Full Name"><input type="email" class="manual-email indian-email"
+                                    placeholder="Email Address"></div>
+                        </div>
+                        <div class="examiner-row"><span>#2</span>
+                            <div class="examiner-fields"><input type="text" class="manual-name indian-name"
+                                    placeholder="Full Name"><input type="email" class="manual-email indian-email"
+                                    placeholder="Email Address"></div>
+                        </div>
+                        <div class="examiner-row"><span>#3</span>
+                            <div class="examiner-fields"><input type="text" class="manual-name indian-name"
+                                    placeholder="Full Name"><input type="email" class="manual-email indian-email"
+                                    placeholder="Email Address"></div>
+                        </div>
+                        <div class="examiner-row"><span>#4</span>
+                            <div class="examiner-fields"><input type="text" class="manual-name indian-name"
+                                    placeholder="Full Name"><input type="email" class="manual-email indian-email"
+                                    placeholder="Email Address"></div>
+                        </div>
                     </div>
                 </div>
 
                 <div class="modal-section">
                     <h4><i class="fas fa-globe"></i> Foreign Examiners</h4>
                     <div class="examiner-inputs" id="manualForeignList">
-                        <div class="examiner-row"><span>#1</span><div class="examiner-fields"><input type="text" class="manual-name foreign-name" placeholder="Full Name"><input type="email" class="manual-email foreign-email" placeholder="Email Address"></div></div>
-                        <div class="examiner-row"><span>#2</span><div class="examiner-fields"><input type="text" class="manual-name foreign-name" placeholder="Full Name"><input type="email" class="manual-email foreign-email" placeholder="Email Address"></div></div>
-                        <div class="examiner-row"><span>#3</span><div class="examiner-fields"><input type="text" class="manual-name foreign-name" placeholder="Full Name"><input type="email" class="manual-email foreign-email" placeholder="Email Address"></div></div>
-                        <div class="examiner-row"><span>#4</span><div class="examiner-fields"><input type="text" class="manual-name foreign-name" placeholder="Full Name"><input type="email" class="manual-email foreign-email" placeholder="Email Address"></div></div>
+                        <div class="examiner-row"><span>#1</span>
+                            <div class="examiner-fields"><input type="text" class="manual-name foreign-name"
+                                    placeholder="Full Name"><input type="email" class="manual-email foreign-email"
+                                    placeholder="Email Address"></div>
+                        </div>
+                        <div class="examiner-row"><span>#2</span>
+                            <div class="examiner-fields"><input type="text" class="manual-name foreign-name"
+                                    placeholder="Full Name"><input type="email" class="manual-email foreign-email"
+                                    placeholder="Email Address"></div>
+                        </div>
+                        <div class="examiner-row"><span>#3</span>
+                            <div class="examiner-fields"><input type="text" class="manual-name foreign-name"
+                                    placeholder="Full Name"><input type="email" class="manual-email foreign-email"
+                                    placeholder="Email Address"></div>
+                        </div>
+                        <div class="examiner-row"><span>#4</span>
+                            <div class="examiner-fields"><input type="text" class="manual-name foreign-name"
+                                    placeholder="Full Name"><input type="email" class="manual-email foreign-email"
+                                    placeholder="Email Address"></div>
+                        </div>
                     </div>
                 </div>
             </div>
 
             <div style="margin-top:1rem; display:flex; gap:1rem; justify-content:flex-end">
-                <button class="btn" style="background:#334155; padding: 0.75rem 1.5rem" onclick="closeModal('addStudentModal')">Discard</button>
-                <button class="btn btn-primary" style="padding: 0.75rem 2rem" onclick="handleManualSave()">Save Student Entry</button>
+                <button class="btn" style="background:#334155; padding: 0.75rem 1.5rem"
+                    onclick="closeModal('addStudentModal')">Discard</button>
+                <button class="btn btn-primary" style="padding: 0.75rem 2rem" onclick="handleManualSave()">Save Student
+                    Entry</button>
             </div>
         </div>
     </div>
@@ -192,9 +245,11 @@
         <div class="modal" style="width: 400px; text-align: center;">
             <div style="font-size: 3rem; margin-bottom: 1rem;">📧</div>
             <h3 id="confirmTitle" style="margin-bottom: 0.5rem;">Confirm Action</h3>
-            <p id="confirmMessage" style="color: var(--text-muted); line-height: 1.5; margin-bottom: 2rem;">Are you sure you want to proceed?</p>
+            <p id="confirmMessage" style="color: var(--text-muted); line-height: 1.5; margin-bottom: 2rem;">Are you sure
+                you want to proceed?</p>
             <div style="display: flex; gap: 1rem; justify-content: center;">
-                <button class="btn" style="background: rgba(255,255,255,0.1)" onclick="handleConfirm(false)">Cancel</button>
+                <button class="btn" style="background: rgba(255,255,255,0.1)"
+                    onclick="handleConfirm(false)">Cancel</button>
                 <button class="btn btn-primary" onclick="handleConfirm(true)">Yes, Send Email</button>
             </div>
         </div>
@@ -202,4 +257,5 @@
 
     <script src="app.js"></script>
 </body>
+
 </html>

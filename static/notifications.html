@@ -85,13 +85,45 @@
                 <div id="notesContainer" style="padding:0.75rem">
                     <!-- Notifications populated here -->
                 </div>
-                <div id="notePagination" style="padding: 1rem; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
-                    <button class="btn" style="background:#334155" id="prevNoteBtn" onclick="changeNotePage(-1)"><i class="fas fa-chevron-left"></i> Prev</button>
-                    <span id="notePageInfo" style="font-size: 0.85rem; color: var(--text-muted);">Page 1</span>
-                    <button class="btn" style="background:#334155" id="nextNoteBtn" onclick="changeNotePage(1)">Next <i class="fas fa-chevron-right"></i></button>
+            <div id="notePagination" style="padding: 1.25rem; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.01);">
+                <button class="btn btn-pagination" id="prevNoteBtn" onclick="changeNotePage(-1)">
+                    <i class="fas fa-chevron-left"></i> Previous
+                </button>
+                <div style="display:flex; flex-direction:column; align-items:center; gap:4px">
+                    <span id="notePageInfo" style="font-size: 0.85rem; color: var(--text-main); font-weight:600;">Page 1</span>
+                    <span id="noteTotalInfo" style="font-size: 0.70rem; color: var(--text-muted);">Showing recent activities</span>
                 </div>
+                <button class="btn btn-pagination" id="nextNoteBtn" onclick="changeNotePage(1)">
+                    Next <i class="fas fa-chevron-right"></i>
+                </button>
             </div>
         </main>
+    </div>
+
+    <!-- Edit Profile Modal (Specific to this page, but maybe move to global later) -->
+    <div id="editStudentModal" class="modal-overlay" onclick="if(event.target === this) closeModal('editStudentModal')">
+        <div class="modal">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem">
+                <h3>Edit Student Profile</h3>
+                <button class="close-btn" onclick="closeModal('editStudentModal')">&times;</button>
+            </div>
+            <div class="form-group" style="margin-bottom: 1rem">
+                <label>Roll Number</label>
+                <input type="text" id="editRoll">
+            </div>
+            <div class="form-group" style="margin-bottom: 1rem">
+                <label>Full Name</label>
+                <input type="text" id="editName">
+            </div>
+            <div class="form-group" style="margin-bottom: 1.5rem">
+                <label>Department</label>
+                <input type="text" id="editDept">
+            </div>
+            <div style="display:flex; gap:1rem; justify-content:flex-end">
+                <button class="btn" style="background:rgba(255,255,255,0.05)" onclick="closeModal('editStudentModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="updateStudent()">Update Info</button>
+            </div>
+        </div>
     </div>
 
     <script src="app.js"></script>
@@ -166,18 +198,28 @@
                                   n.type === 'rejected' ? 'type-rejected' :
                                   n.type === 'skipped'  ? 'type-skipped'  : 'type-backup';
                 
+                // Format the timestamp nicely
+                const timestamp = new Date(n.created_at).toLocaleString('en-IN', {
+                    day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
+                });
+
                 const card = document.createElement('div');
                 card.className = 'note-card';
                 card.style.opacity = archived ? '0.7' : '1';
                 card.innerHTML = `
-                    <div style="display:flex; align-items:center; gap: 10px;">
+                    <div style="display:flex; align-items:center; gap: 10px; flex: 1;">
                         <span class="type-badge ${badgeClass}">${n.type.replace('_', ' ')}</span>
                         <div class="note-content">
                             <h4>${n.student_name}</h4>
                             <p style="margin-top: 2px;">${n.message}</p>
                         </div>
                     </div>
-                    ${!archived ? `<button class="btn" style="background:#4f46e5; padding:0.2rem 0.6rem; font-size: 0.8rem;" onclick="markAsRead(${n.id})"><i class="fas fa-check"></i> OK</button>` : ''}
+                    <div style="display:flex; align-items:center; gap: 1.5rem;">
+                        <div style="text-align: right; font-size: 0.75rem; color: var(--text-muted); font-weight: 500;">
+                            ${timestamp}
+                        </div>
+                        ${!archived ? `<button class="btn" style="background:#4f46e5; padding:0.2rem 0.6rem; font-size: 0.8rem;" onclick="markAsRead(${n.id})"><i class="fas fa-check"></i> OK</button>` : ''}
+                    </div>
                 `;
                 container.appendChild(card);
             });
