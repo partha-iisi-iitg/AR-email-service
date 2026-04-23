@@ -31,47 +31,48 @@ def send_email(to_email, subject, body, account):
 def generate_reminder_email(examiner_name, student_name, roll_no, acknowledgment_url, attempt_number=1):
     reject_url = acknowledgment_url.replace("/acknowledge/", "/reject/")
     
-    templates = {
-        1: {
-            "subject": f"Invitation: PhD Thesis Examination - {student_name} (Roll No: {roll_no})",
-            "body": f"""
-                <p>Dear {examiner_name},</p>
-                <p>We are pleased to invite you to examine the PhD thesis of <b>{student_name}</b> (Roll No: {roll_no}).</p>
-                <p>Please click below to let us know your availability:</p>
-                <div style="margin:20px 0;">
-                    <a href="{acknowledgment_url}" style="background:#4f46e5; color:white; padding:10px 20px; text-decoration:none; border-radius:5px; display:inline-block; margin-right:10px;">Acknowledge Receipt</a>
-                    <a href="{reject_url}" style="background:#64748b; color:white; padding:10px 20px; text-decoration:none; border-radius:5px; display:inline-block;">Decline Invitation</a>
-                </div>
-                <p>Best Regards,<br>Academic Research</p>
-            """
-        },
-        2: {
-            "subject": f"Reminder: PhD Thesis Examination - {student_name} (Roll No: {roll_no})",
-            "body": f"""
-                <p>Dear {examiner_name},</p>
-                <p>This is a follow-up regarding the invitation to examine the PhD thesis of <b>{student_name}</b> (Roll No: {roll_no}).</p>
-                <p>Please let us know if you can proceed by clicking one of the options below:</p>
-                <div style="margin:20px 0;">
-                    <a href="{acknowledgment_url}" style="background:#4f46e5; color:white; padding:10px 20px; text-decoration:none; border-radius:5px; display:inline-block; margin-right:10px;">Acknowledge Receipt</a>
-                    <a href="{reject_url}" style="background:#64748b; color:white; padding:10px 20px; text-decoration:none; border-radius:5px; display:inline-block;">Decline Invitation</a>
-                </div>
-                <p>Best Regards,<br>Academic Research</p>
-            """
-        },
-        3: {
-            "subject": f"Final Reminder: PhD Thesis Examination - {student_name} (Roll No: {roll_no})",
-            "body": f"""
-                <p>Dear {examiner_name},</p>
-                <p>This is the <b>final reminder</b> regarding the thesis examination for <b>{student_name}</b> (Roll No: {roll_no}).</p>
-                <p style="color:red;"><b>Warning:</b> If you do not respond shortly, this invitation link will expire.</p>
-                <div style="margin:20px 0;">
-                    <a href="{acknowledgment_url}" style="background:#ef4444; color:white; padding:10px 20px; text-decoration:none; border-radius:5px; display:inline-block; margin-right:10px;">Acknowledge Now</a>
-                    <a href="{reject_url}" style="background:#64748b; color:white; padding:10px 20px; text-decoration:none; border-radius:5px; display:inline-block;">Decline Invitation</a>
-                </div>
-                <p>Best Regards,<br>Academic Research</p>
-            """
-        }
-    }
+    # Custom labels based on attempt (Invitation -> Reminder -> Warning)
+    invitation_label = "Invitation" if attempt_number == 1 else ("Reminder" if attempt_number == 2 else "Warning")
+    highlight_color = "#4f46e5" if attempt_number < 3 else "#ef4444"
+    action_text = "Accept Invitation"
+
+    subject = f"{invitation_label}: PhD Thesis Evaluation - {student_name} (Roll No: {roll_no})"
     
-    t = templates.get(attempt_number, templates[1])
-    return t["subject"], t["body"]
+    body = f"""
+    <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px;">
+        <p>Dear Dr. {examiner_name},</p>
+        
+        <p>{"We are pleased to invite you" if attempt_number == 1 else "This is a follow-up regarding our invitation"} 
+        to serve as an external examiner for the PhD thesis of <b>{student_name}</b> (Roll No: {roll_no}), 
+        a candidate in Indian Institute of Technology, Guwahati.</p>
+
+        <p>We would be grateful if you could kindly confirm your availability to review the thesis and provide your evaluation within the stipulated timeframe.</p>
+
+        {f'<p style="color:#ef4444; font-weight:bold;">Warning: This is the final notice before this evaluation link expires.</p>' if attempt_number == 3 else ''}
+
+        <p>Please indicate your response by selecting one of the options below:</p>
+
+        <div style="margin: 25px 0;">
+            <a href="{acknowledgment_url}" style="background: {highlight_color}; color: white; padding: 12px 25px; text-decoration: none; border-radius: 6px; display: inline-block; font-weight: bold; margin-right: 15px;">
+                {action_text}
+            </a>
+            <a href="{reject_url}" style="background: #e2e8f0; color: #475569; padding: 12px 25px; text-decoration: none; border-radius: 6px; display: inline-block; font-weight: bold;">
+                Decline Invitation
+            </a>
+        </div>
+
+        <p>Upon your acceptance, we will share the thesis document and further guidelines for evaluation.</p>
+
+        <p>We sincerely hope you will be able to support us in this academic process.</p>
+
+        <p>Thank you for your consideration.</p>
+
+        <div style="margin-top: 30px; border-top: 1px solid #eee; padding-top: 20px; font-size: 0.9em; color: #666;">
+            <b>Academic Research</b><br>
+            Indian Institute of Technology Guwahati<br>
+            <a href="mailto:phd_thesis@iitg.ac.in">phd_thesis@iitg.ac.in</a>
+        </div>
+    </div>
+    """
+    
+    return subject, body.strip()

@@ -470,3 +470,70 @@ input:focus {
     transform: rotate(90deg);
     border-color: transparent;
 }
+
+/* Notification Tags & Specific Layouts */
+.type-badge {
+    display: inline-block;
+    width: 95px; /* Fixed uniform width */
+    text-align: center;
+    padding: 0.35rem 0;
+    border-radius: 6px;
+    font-size: 0.65rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.type-accepted {
+    background: rgba(16, 185, 129, 0.1); 
+    color: #10b981;
+    border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+.type-rejected {
+    background: rgba(239, 68, 68, 0.1); 
+    color: #ef4444;
+    border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.type-skipped {
+    background: rgba(245, 158, 11, 0.1); 
+    color: #f59e0b;
+    border: 1px solid rgba(245, 158, 11, 0.2);
+}
+
+.type-backup {
+    background: rgba(79, 70, 229, 0.1); 
+    color: #818cf8;
+    border: 1px solid rgba(79, 70, 229, 0.2);
+}
+
+.note-card {
+    background: rgba(255, 255, 255, 0.015);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    padding: 1rem 1.25rem;
+    margin-bottom: 0.75rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: all 0.2s ease;
+}
+
+.note-card:hover {
+    background: rgba(255, 255, 255, 0.03);
+    transform: translateX(4px);
+    border-color: rgba(79, 70, 229, 0.3);
+}
+
+.note-content h4 {
+    font-size: 0.95rem;
+    margin: 0;
+    color: var(--text-main);
+}
+
+.note-content p {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin: 4px 0 0 0;
+}
