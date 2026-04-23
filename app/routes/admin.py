@@ -1,0 +1,190 @@
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException
+from app.database import get_db_connection
+from app.services.excel_service import process_examiner_excel
+from app.services.email_service import send_email, generate_reminder_email
+import uuid
+import os
+from datetime import datetime
+
+router = APIRouter()
+
+@router.post("/upload-excel")
+async def upload_excel(file: UploadFile = File(...)):
+    content = await file.read()
+    try:
+        data = process_examiner_excel(content, file.filename)
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        for student in data:
+            # Insert or Update student
+            cursor.execute(
+                "INSERT INTO students (roll_no, name, department) VALUES (%s, %s, %s) ON DUPLICATE KEY UPDATE name=%s, department=%s",
+                (student['roll_no'], student['name'], student['department'], student['name'], student['department'])
+            )
+            cursor.execute("SELECT id FROM students WHERE roll_no = %s", (student['roll_no'],))
+            student_id = cursor.fetchone()[0]
+            
+            # Clear existing pending examiners to avoid duplicates upon re-upload
+            cursor.execute("DELETE FROM examiners WHERE student_id = %s AND status = 'pending'", (student_id,))
+            
+            # Insert examiners
+            for ex in student['examiners']:
+                token = str(uuid.uuid4())
+                cursor.execute(
+                    """INSERT INTO examiners (student_id, name, email, country, is_indian, priority, acknowledgment_token) 
+                       VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                    (student_id, ex['name'], ex['email'], ex['country'], ex['is_indian'], ex['priority'], token)
+                )
+        
+        conn.commit()
+        cursor.close()
+        conn.close()
+        return {"status": "success", "message": f"Processed {len(data)} students"}
+    except Exception as e:
+        if 'conn' in locals(): conn.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/students")
+async def get_students():
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    cursor.execute("SELECT * FROM students ORDER BY created_at DESC")
+    students = cursor.fetchall()
+    
+    for student in students:
+        cursor.execute("SELECT * FROM examiners WHERE student_id = %s", (student['id'],))
+        student['examiners'] = cursor.fetchall()
+        
+    cursor.close()
+    conn.close()
+    return students
+
+@router.post("/trigger-first-email")
+async def trigger_first_email(examiner_id: int, account_id: int):
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    
+    try:
+        # Get examiner details
+        cursor.execute("""
+            SELECT e.*, s.name as student_name 
+            FROM examiners e 
+            JOIN students s ON e.student_id = s.id 
+            WHERE e.id = %s
+        """, (examiner_id,))
+        ex = cursor.fetchone()
+        
+        # Get account details
+        cursor.execute("SELECT * FROM outlook_accounts WHERE id = %s", (account_id,))
+        acc = cursor.fetchone()
+        
+        if not ex or not acc:
+            raise HTTPException(status_code=404, detail="Examiner or Account not found")
+        
+        ack_url = f"{os.getenv('APP_URL')}/api/public/acknowledge/{ex['acknowledgment_token']}"
+        subject, body = generate_reminder_email(ex['name'], ex['student_name'], ack_url)
+        
+        success = send_email(ex['email'], subject, body, acc)
+        
+        if success:
+            cursor.execute("""
+                UPDATE examiners 
+                SET status = 'active', sent_count = 1, last_sent_at = %s, outlook_account_id = %s 
+                WHERE id = %s
+            """, (datetime.now(), account_id, examiner_id))
+            
+            cursor.execute(
+                "INSERT INTO audit_logs (examiner_id, action, details) VALUES (%s, %s, %s)",
+                (examiner_id, 'initial_email_sent', f"Sent using account {acc['email']}")
+            )
+            conn.commit()
+            return {"status": "success"}
+        else:
+            raise HTTPException(status_code=500, detail="Failed to send email")
+            
+    finally:
+        cursor.close()
+        conn.close()
+
+@router.get("/accounts")
+async def get_accounts():
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    cursor.execute("SELECT id, email, smtp_host, smtp_port FROM outlook_accounts WHERE is_active = TRUE")
+    accounts = cursor.fetchall()
+    cursor.close()
+    conn.close()
+    return accounts
+
+@router.post("/accounts")
+async def add_account(email: str = Form(...), password: str = Form(...)):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute(
+        "INSERT INTO outlook_accounts (email, password) VALUES (%s, %s) ON DUPLICATE KEY UPDATE password = %s",
+        (email, password, password)
+    )
+    conn.commit()
+    cursor.close()
+    conn.close()
+    return {"status": "success"}
+
+@router.delete("/accounts/{account_id}")
+async def delete_account(account_id: int):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM outlook_accounts WHERE id = %s", (account_id,))
+    conn.commit()
+    cursor.close()
+    conn.close()
+    return {"status": "success"}
+
+@router.post("/students")
+async def add_student_manual(data: dict):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        # Insert student
+        cursor.execute(
+            "INSERT IGNORE INTO students (roll_no, name, department) VALUES (%s, %s, %s)",
+            (data['student_id'], data['student_name'], data['department'])
+        )
+        cursor.execute("SELECT id FROM students WHERE roll_no = %s", (data['student_id'],))
+        student_id = cursor.fetchone()[0]
+        
+        # Insert examiners (list of dicts)
+        for ex in data['examiners']:
+            token = str(uuid.uuid4())
+            cursor.execute(
+                """INSERT INTO examiners (student_id, name, email, country, is_indian, priority, acknowledgment_token) 
+                   VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                (student_id, ex['name'], ex['email'], ex['country'], ex['is_indian'], ex['priority'], token)
+            )
+        
+        conn.commit()
+        return {"status": "success"}
+    except Exception as e:
+        conn.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cursor.close()
+        conn.close()
+
+@router.get("/stats")
+async def get_stats():
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    
+    cursor.execute("SELECT COUNT(*) as count FROM students")
+    total_students = cursor.fetchone()['count']
+    
+    cursor.execute("SELECT status, COUNT(*) as count FROM examiners GROUP BY status")
+    examiner_stats = cursor.fetchall()
+    
+    cursor.close()
+    conn.close()
+    return {
+        "total_students": total_students,
+        "examiner_status": examiner_stats
+    }

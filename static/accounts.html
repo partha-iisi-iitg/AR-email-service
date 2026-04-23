@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhD Supervisor - Manage Accounts</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="dashboard">
+        <aside>
+            <h1>Supervisor Hub</h1>
+            <nav>
+                <ul>
+                    <li><a href="index.html"><i class="fas fa-home"></i>&nbsp; Dashboard</a></li>
+                    <li><a href="accounts.html" class="active"><i class="fas fa-envelope-open-text"></i>&nbsp; Email Accounts</a></li>
+                </ul>
+            </nav>
+        </aside>
+
+        <main>
+            <header>
+                <h2>Email Account Settings</h2>
+                <span id="currentDate"></span>
+            </header>
+
+            <div class="grid-2">
+                <!-- Add Account Form -->
+                <div class="card" style="padding: 2rem;">
+                    <h3 style="margin-bottom: 1.5rem;"><i class="fas fa-plus"></i> Add New Account</h3>
+                    <div class="form-group">
+                        <label>Outlook / Gmail / SMTP Email</label>
+                        <input type="email" id="accEmail" placeholder="example@outlook.com">
+                    </div>
+                    <div class="form-group">
+                        <label>App Password / SMTP Password</label>
+                        <input type="password" id="accPass" placeholder="Enter your 16-character app password">
+                    </div>
+                    <button class="btn btn-primary" style="width: 100%; padding: 1rem;" onclick="handleAddAccount()">
+                        Register Account
+                    </button>
+                    <div style="margin-top:1.5rem; font-size:0.8rem; color:var(--text-muted)">
+                        <p><i class="fas fa-info-circle"></i> For Outlook/O365, ensure <b>Authenticated SMTP</b> is enabled in your Microsoft admin settings.</p>
+                    </div>
+                </div>
+
+                <!-- Active Accounts List -->
+                <div class="card">
+                    <div class="table-header">
+                        <h3>Active SMTP Accounts</h3>
+                    </div>
+                    <div id="accountListContainer" style="padding: 1rem;">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        // Trigger account list load specifically for this page
+        document.addEventListener('DOMContentLoaded', () => {
+            loadAccountsList();
+        });
+    </script>
+</body>
+</html>

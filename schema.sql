@@ -1,0 +1,46 @@
+CREATE DATABASE IF NOT EXISTS phd_email_supervisor;
+USE phd_email_supervisor;
+
+CREATE TABLE IF NOT EXISTS outlook_accounts (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    smtp_host VARCHAR(255) DEFAULT 'smtp.office365.com',
+    smtp_port INT DEFAULT 587,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS students (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    roll_no VARCHAR(50) NOT NULL UNIQUE,
+    name VARCHAR(255) NOT NULL,
+    department VARCHAR(255),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS examiners (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    student_id INT NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    country VARCHAR(100) NOT NULL,
+    is_indian BOOLEAN DEFAULT FALSE,
+    priority INT NOT NULL,
+    status ENUM('pending', 'active', 'acknowledged', 'skipped') DEFAULT 'pending',
+    sent_count INT DEFAULT 0,
+    last_sent_at DATETIME DEFAULT NULL,
+    outlook_account_id INT DEFAULT NULL,
+    acknowledgment_token VARCHAR(64) UNIQUE,
+    FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+    FOREIGN KEY (outlook_account_id) REFERENCES outlook_accounts(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    examiner_id INT NOT NULL,
+    action VARCHAR(50) NOT NULL,
+    details TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (examiner_id) REFERENCES examiners(id) ON DELETE CASCADE
+);

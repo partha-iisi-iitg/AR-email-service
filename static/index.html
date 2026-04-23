@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhD Email Supervisor - Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="dashboard">
+        <aside>
+            <h1>Supervisor Hub</h1>
+            <nav>
+                <ul>
+                    <li><a href="index.html" class="active"><i class="fas fa-home"></i>&nbsp; Dashboard</a></li>
+                    <li><a href="#" onclick="showModal('addStudentModal')"><i class="fas fa-plus-circle"></i>&nbsp; Add Student</a></li>
+                    <li><a href="#" onclick="showModal('uploadModal')"><i class="fas fa-file-upload"></i>&nbsp; Upload Excel</a></li>
+                    <li><a href="accounts.html"><i class="fas fa-envelope-open-text"></i>&nbsp; Email Accounts</a></li>
+                </ul>
+            </nav>
+        </aside>
+
+        <main>
+            <header>
+                <h2>Overview</h2>
+                <div class="user-profile">
+                    <span id="currentDate"></span>
+                </div>
+            </header>
+
+            <div class="stats-grid" id="statsContainer">
+                <div class="stat-card">
+                    <h3>Total Students</h3>
+                    <div class="value" id="statTotalStudents">0</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Active Reminders</h3>
+                    <div class="value" id="statActive">0</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Acknowledged</h3>
+                    <div class="value" id="statAcknowledged">0</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="table-header">
+                    <h3>Student Process Tracking</h3>
+                    <button class="btn btn-primary" onclick="loadStudents()"><i class="fas fa-sync"></i>&nbsp; Refresh</button>
+                </div>
+                <table id="studentTable">
+                    <thead>
+                        <tr>
+                            <th>Student Details</th>
+                            <th>Department</th>
+                            <th>Examiner Status (Indian)</th>
+                            <th>Examiner Status (Foreign)</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Data populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <div id="uploadModal" class="modal-overlay">
+        <div class="modal">
+            <h3>Upload Student List</h3>
+            <p style="color:var(--text-muted); margin-bottom:1.5rem">Select your .xlsx file containing examiner details.</p>
+            <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv">
+            <div style="margin-top:2rem; display:flex; gap:1rem; justify-content:flex-end">
+                <button class="btn" style="background:#334155" onclick="closeModal('uploadModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="handleUpload()">Upload</button>
+            </div>
+        </div>
+    </div>
+
+<div id="examinerModal" class="modal-overlay">
+        <div class="modal" style="width: 800px;">
+            <h3>Detailed Examiner Status</h3>
+            <div id="examinerListContainer" style="margin-top:1.5rem"></div>
+            <div style="margin-top:2rem; display:flex; justify-content:flex-end">
+                <button class="btn btn-primary" onclick="closeModal('examinerModal')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="addStudentModal" class="modal-overlay">
+        <div class="modal" style="width: 850px; max-height: 90vh; overflow-y: auto;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem">
+                <h3 style="font-size:1.5rem">Add New PhD Student</h3>
+                <span style="color:var(--text-muted); cursor:pointer" onclick="closeModal('addStudentModal')"><i class="fas fa-times"></i></span>
+            </div>
+
+            <div class="modal-section">
+                <h4><i class="fas fa-user-graduate"></i> Student Information</h4>
+                <div class="form-group" style="margin-bottom: 1rem">
+                    <label>Full Name</label>
+                    <input type="text" id="manualName" placeholder="Enter student's full name">
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>Roll Number / Registration ID</label>
+                        <input type="text" id="manualID" placeholder="e.g. PHD/CS/2024">
+                    </div>
+                    <div class="form-group">
+                        <label>Department</label>
+                        <input type="text" id="manualDept" placeholder="e.g. Computer Science">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="grid-2">
+                <div class="modal-section">
+                    <h4><i class="fas fa-flag"></i> Indian Examiners</h4>
+                    <div class="examiner-inputs" id="manualIndianList">
+                        <div class="examiner-row"><span>#1</span><input type="email" class="manual-email indian-email" placeholder="Email Address"></div>
+                        <div class="examiner-row"><span>#2</span><input type="email" class="manual-email indian-email" placeholder="Email Address"></div>
+                        <div class="examiner-row"><span>#3</span><input type="email" class="manual-email indian-email" placeholder="Email Address"></div>
+                        <div class="examiner-row"><span>#4</span><input type="email" class="manual-email indian-email" placeholder="Email Address"></div>
+                    </div>
+                </div>
+
+                <div class="modal-section">
+                    <h4><i class="fas fa-globe"></i> Foreign Examiners</h4>
+                    <div class="examiner-inputs" id="manualForeignList">
+                        <div class="examiner-row"><span>#1</span><input type="email" class="manual-email foreign-email" placeholder="Email Address"></div>
+                        <div class="examiner-row"><span>#2</span><input type="email" class="manual-email foreign-email" placeholder="Email Address"></div>
+                        <div class="examiner-row"><span>#3</span><input type="email" class="manual-email foreign-email" placeholder="Email Address"></div>
+                        <div class="examiner-row"><span>#4</span><input type="email" class="manual-email foreign-email" placeholder="Email Address"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-top:1rem; display:flex; gap:1rem; justify-content:flex-end">
+                <button class="btn" style="background:#334155; padding: 0.75rem 1.5rem" onclick="closeModal('addStudentModal')">Discard</button>
+                <button class="btn btn-primary" style="padding: 0.75rem 2rem" onclick="handleManualSave()">Save Student Entry</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
