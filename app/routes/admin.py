@@ -118,6 +118,14 @@ async def trigger_first_email(examiner_id: int, account_id: int):
                 WHERE id = %s
             """, (datetime.now(), account_id, examiner_id))
             
+            # Add Notification
+            cursor.execute("SELECT name FROM students WHERE id = %s", (ex['student_id'],))
+            s_name = cursor.fetchone()['name']
+            cursor.execute(
+                "INSERT INTO notifications (type, student_name, examiner_name, message) VALUES (%s, %s, %s, %s)",
+                ('info', s_name, ex['name'], f"Manual email sent to Prof. {ex['name']} for {s_name} (Attempt #{attempt})")
+            )
+
             cursor.execute(
                 "INSERT INTO audit_logs (examiner_id, action, details) VALUES (%s, %s, %s)",
                 (examiner_id, 'initial_email_sent', f"Sent using account {acc['email']}")
@@ -218,16 +226,28 @@ async def get_stats():
     }
 
 @router.get("/notifications")
-async def get_notifications(archived: str = "false"):
+async def get_notifications(archived: str = "false", skip: int = 0, limit: int = 20):
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
     is_archived = archived.lower() == "true"
     status_filter = "TRUE" if is_archived else "FALSE"
-    cursor.execute(f"SELECT * FROM notifications WHERE is_read = {status_filter} ORDER BY created_at DESC LIMIT 50")
+    
+    # Get total count for badges/pagination
+    cursor.execute(f"SELECT COUNT(*) as count FROM notifications WHERE is_read = {status_filter}")
+    total = cursor.fetchone()['count']
+    
+    # Get paginated items
+    cursor.execute(f"""
+        SELECT * FROM notifications 
+        WHERE is_read = {status_filter} 
+        ORDER BY created_at DESC 
+        LIMIT %s OFFSET %s
+    """, (limit, skip))
     notes = cursor.fetchall()
+    
     cursor.close()
     conn.close()
-    return notes
+    return {"items": notes, "total": total}
 
 @router.post("/notifications/{id}/read")
 async def mark_notification_read(id: int):

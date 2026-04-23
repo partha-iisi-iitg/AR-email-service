@@ -26,10 +26,14 @@ body {
 }
 
 .dashboard {
-    
     display: grid;
     grid-template-columns: 260px 1fr;
     min-height: 100vh;
+    transition: grid-template-columns 0.3s ease;
+}
+
+.dashboard.sidebar-collapsed {
+    grid-template-columns: 0px 1fr;
 }
 
 /* Sidebar */
@@ -37,6 +41,16 @@ aside {
     background-color: var(--bg-card);
     border-right: 1px solid var(--border);
     padding: 2rem 1.5rem;
+    overflow: hidden;
+    white-space: nowrap;
+    transition: all 0.3s ease;
+}
+
+.sidebar-collapsed aside {
+    padding: 2rem 0;
+    width: 0;
+    opacity: 0;
+    border-right: none;
 }
 
 aside h1 {
@@ -327,3 +341,16 @@ input:focus {
     margin-top: 0.5rem;
 }
 
+/* Sorting */
+.sort-icon {
+    font-size: 0.7rem;
+    margin-left: 5px;
+    color: var(--text-muted);
+    transition: all 0.2s;
+}
+.sort-icon.active {
+    color: var(--accent);
+}
+th:hover .sort-icon {
+    color: white;
+}

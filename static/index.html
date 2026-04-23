@@ -9,14 +9,19 @@
 </head>
 <body data-page="dashboard">
     <div class="dashboard">
-        <aside>
-            <h1>Supervisor Hub</h1>
+        <aside id="sidebar">
+            <h1 id="sidebarTitle">Research Hub</h1>
             <nav id="sidebarNav"></nav>
         </aside>
 
         <main>
             <header>
-                <h2>Overview</h2>
+                <div style="display:flex; align-items:center; gap: 1.5rem;">
+                    <button class="hamburger" onclick="toggleSidebar()" style="background:none; border:none; color:white; cursor:pointer; font-size:1.25rem;">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <h2>Overview</h2>
+                </div>
                 <div class="user-profile">
                     <span id="currentDate"></span>
                 </div>
@@ -32,7 +37,7 @@
                     <div class="value" id="statActive">0</div>
                 </div>
                 <div class="stat-card">
-                    <h3>Acknowledged</h3>
+                    <h3>Confirmed</h3>
                     <div class="value" id="statAcknowledged">0</div>
                 </div>
             </div>
@@ -60,10 +65,11 @@
                 <table id="studentTable">
                     <thead>
                         <tr>
-                            <th>Student Details</th>
-                            <th>Department</th>
-                            <th>Examiner Status (Indian)</th>
-                            <th>Examiner Status (Foreign)</th>
+                            <th style="width: 50px;">S.No</th>
+                            <th data-sort="name" onclick="sortData('name')" style="cursor:pointer">Student Details <i class="fas fa-sort sort-icon"></i></th>
+                            <th data-sort="department" onclick="sortData('department')" style="cursor:pointer">Department <i class="fas fa-sort sort-icon"></i></th>
+                            <th data-sort="indian" onclick="sortData('indian')" style="cursor:pointer">Examiner Status (Indian) <i class="fas fa-sort sort-icon"></i></th>
+                            <th data-sort="foreign" onclick="sortData('foreign')" style="cursor:pointer">Examiner Status (Foreign) <i class="fas fa-sort sort-icon"></i></th>
                             <th>Action</th>
                         </tr>
                     </thead>

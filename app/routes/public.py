@@ -127,7 +127,7 @@ async def reject_invitation(token: str):
                 <h1>Response Noted</h1>
                 <p>Dear Prof. {ex['name']}, thank you for letting us know. Your decision to decline waitlisting has been recorded.</p>
                 <div class='divider'></div>
-                <div class='footer-text'>Indian Institute of Technology Guwahati</div>
+                <div class='footer-text'>Academic Research | IIT Guwahati</div>
             </div>
         </body></html>
         """)

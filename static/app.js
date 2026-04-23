@@ -4,6 +4,49 @@ let filteredStudents = [];
 let currentPage = 1;
 let pageSize = 10;
 let systemRequirements = { indian: 1, foreign: 1 };
+let sortColumn = 'name';
+let sortOrder = 'asc';
+
+function sortData(column) {
+    if (sortColumn === column) {
+        sortOrder = sortOrder === 'asc' ? 'desc' : 'asc';
+    } else {
+        sortColumn = column;
+        sortOrder = 'asc';
+    }
+    
+    filteredStudents.sort((a, b) => {
+        let valA = a[column];
+        let valB = b[column];
+        
+        // Handle nested or complex values if needed
+        if (column === 'indian' || column === 'foreign') {
+            // Count acknowledgments for sorting
+            valA = a.examiners.filter(ex => (column === 'indian' ? ex.is_indian : !ex.is_indian) && ex.status === 'acknowledged').length;
+            valB = b.examiners.filter(ex => (column === 'indian' ? ex.is_indian : !ex.is_indian) && ex.status === 'acknowledged').length;
+        }
+
+        if (valA < valB) return sortOrder === 'asc' ? -1 : 1;
+        if (valA > valB) return sortOrder === 'asc' ? 1 : -1;
+        return 0;
+    });
+    
+    updateSortIcons();
+    renderTablePage();
+}
+
+function updateSortIcons() {
+    document.querySelectorAll('th[data-sort]').forEach(th => {
+        const icon = th.querySelector('i.sort-icon');
+        if (icon) {
+            if (th.dataset.sort === sortColumn) {
+                icon.className = `fas fa-sort-${sortOrder === 'asc' ? 'up' : 'down'} sort-icon active`;
+            } else {
+                icon.className = 'fas fa-sort sort-icon';
+            }
+        }
+    });
+}
 
 document.addEventListener('DOMContentLoaded', () => {
     const page = document.body.dataset.page || 'dashboard';
@@ -67,11 +110,12 @@ function renderSidebar(activePage) {
 async function updateNotificationBadge() {
     try {
         const res = await fetch(`${API_BASE}/notifications`);
-        const notes = await res.json();
+        const data = await res.json();
         const badge = document.getElementById('navBadge');
         if (badge) {
-            if (notes.length > 0) {
-                badge.innerText = notes.length;
+            const count = data.total || 0;
+            if (count > 0) {
+                badge.innerText = count;
                 badge.style.display = 'inline-block';
             } else {
                 badge.style.display = 'none';
@@ -150,6 +194,10 @@ async function loadStudents() {
     }
 }
 
+function toggleSidebar() {
+    document.querySelector('.dashboard').classList.toggle('sidebar-collapsed');
+}
+
 function renderTablePage() {
     const tbody = document.querySelector('#studentTable tbody');
     if (!tbody) return;
@@ -159,7 +207,7 @@ function renderTablePage() {
     const pageData = filteredStudents.slice(start, end);
 
     tbody.innerHTML = '';
-    pageData.forEach(s => {
+    pageData.forEach((s, index) => {
         const tr = document.createElement('tr');
         
         const indianAcks = s.examiners.filter(ex => ex.is_indian && ex.status === 'acknowledged').length;
@@ -172,6 +220,7 @@ function renderTablePage() {
         const foreignStatus = summarizeExaminers(s.examiners.filter(ex => !ex.is_indian));
 
         tr.innerHTML = `
+            <td>${start + index + 1}</td>
             <td>
                 <div style="display:flex; align-items:center; gap:8px">
                     <div>
@@ -311,28 +360,24 @@ async function viewDetails(student) {
     const linkedEx = student.examiners.find(ex => ex.account_email);
     const linkedAccountEmail = linkedEx ? linkedEx.account_email : null;
 
+    document.getElementById('modalStudentName').innerText = student.name;
+    document.getElementById('modalLinkedSender').innerHTML = linkedAccountEmail ? 
+        `<i class="fas fa-link"></i> Linked Sender: ${linkedAccountEmail}` : 
+        `<i class="fas fa-unlink"></i> No Sender Linked Yet`;
+
     const container = document.getElementById('examinerListContainer');
-    container.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; border-bottom:1px solid var(--border); padding-bottom:1rem">
-            <h3 style="margin:0">${student.name}</h3>
-            <div style="text-align:right">
-                <div style="font-size:0.75rem; color:var(--text-muted)">Linked Sender:</div>
-                <div style="font-weight:600; color:${linkedAccountEmail ? 'var(--accent)' : 'var(--text-muted)'}">
-                    ${linkedAccountEmail || 'No sender linked yet'}
-                </div>
-            </div>
-        </div>
-    `;
+    container.innerHTML = '';
     
     const table = document.createElement('table');
     table.innerHTML = `
         <thead>
             <tr>
-                <th>Name/Email</th>
+                <th>Examiner</th>
                 <th>Priority</th>
                 <th>Status</th>
                 <th>Reminders</th>
-                <th>Actions</th>
+                <th>Last Sent</th>
+                <th style="width: 140px;">Action</th>
             </tr>
         </thead>
         <tbody></tbody>
@@ -346,6 +391,13 @@ async function viewDetails(student) {
         const isActive = ex.status === 'active';
         const linkedAccountId = student.examiners.find(e => e.outlook_account_id)?.outlook_account_id;
 
+        // Format Date
+        let lastSentStr = "-";
+        if (ex.last_sent_at) {
+            const d = new Date(ex.last_sent_at);
+            lastSentStr = d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        }
+
         tr.innerHTML = `
             <td>
                 <div style="font-weight:600">${ex.name}</div>
@@ -354,6 +406,7 @@ async function viewDetails(student) {
             <td>${ex.priority}</td>
             <td><span class="badge badge-${ex.status}">${ex.status}</span></td>
             <td>${ex.sent_count} / 3</td>
+            <td style="font-size: 0.8rem; color: var(--text-muted)">${lastSentStr}</td>
             <td>
                 ${(isPending || isActive) ? `
                     <div style="display:flex; flex-direction:column; gap: 5px; min-width: 130px;">
@@ -376,6 +429,7 @@ async function viewDetails(student) {
     });
     
     container.appendChild(table);
+    document.querySelector('#examinerModal .modal').style.width = '950px';
     showModal('examinerModal');
 }
 

@@ -60,14 +60,19 @@
 </head>
 <body data-page="notifications">
     <div class="dashboard">
-        <aside>
-            <h1>Supervisor Hub</h1>
+        <aside id="sidebar">
+            <h1 id="sidebarTitle">Research Hub</h1>
             <nav id="sidebarNav"></nav>
         </aside>
 
         <main>
             <header>
-                <h2>Activity Notifications</h2>
+                <div style="display:flex; align-items:center; gap: 1.5rem;">
+                    <button class="hamburger" onclick="toggleSidebar()" style="background:none; border:none; color:white; cursor:pointer; font-size:1.25rem;">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <h2>Activity Hub</h2>
+                </div>
                 <span id="currentDate"></span>
             </header>
 
@@ -80,6 +85,11 @@
                 <div id="notesContainer" style="padding:0.75rem">
                     <!-- Notifications populated here -->
                 </div>
+                <div id="notePagination" style="padding: 1rem; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+                    <button class="btn" style="background:#334155" id="prevNoteBtn" onclick="changeNotePage(-1)"><i class="fas fa-chevron-left"></i> Prev</button>
+                    <span id="notePageInfo" style="font-size: 0.85rem; color: var(--text-muted);">Page 1</span>
+                    <button class="btn" style="background:#334155" id="nextNoteBtn" onclick="changeNotePage(1)">Next <i class="fas fa-chevron-right"></i></button>
+                </div>
             </div>
         </main>
     </div>
@@ -87,43 +97,69 @@
     <script src="app.js"></script>
     <script>
         let currentView = 'active';
+        let currentNotePage = 1;
+        const notePageSize = 20;
+        let totalItems = 0;
 
         document.addEventListener('DOMContentLoaded', () => {
             renderSidebar('notifications');
             loadNotifications();
             updateCounts();
+            
+            const dateEl = document.getElementById('currentDate');
+            if (dateEl) dateEl.innerText = new Date().toLocaleDateString('en-IN', { dateStyle: 'long' });
         });
 
         function setView(view) {
             currentView = view;
+            currentNotePage = 1;
             document.getElementById('activeViewBtn').classList.toggle('active', view === 'active');
             document.getElementById('archiveViewBtn').classList.toggle('active', view === 'archive');
             loadNotifications();
+            updateCounts();
         }
 
         async function updateCounts() {
             // Unread count
-            const resActive = await fetch(`${API_BASE}/notifications?archived=false`);
-            const active = await resActive.json();
-            document.getElementById('activeViewBtn').innerText = `Active (${active.length})`;
+            const resActive = await fetch(`${API_BASE}/notifications?archived=false&limit=1`);
+            const activeData = await resActive.json();
+            document.getElementById('activeViewBtn').innerText = `Active (${activeData.total})`;
 
-            // Archived count (up to 50)
-            const resArchive = await fetch(`${API_BASE}/notifications?archived=true`);
-            const archived = await resArchive.json();
-            document.getElementById('archiveViewBtn').innerText = `Archive (${archived.length})`;
+            // Archived count 
+            const resArchive = await fetch(`${API_BASE}/notifications?archived=true&limit=1`);
+            const archiveData = await resArchive.json();
+            document.getElementById('archiveViewBtn').innerText = `Archive (${archiveData.total})`;
+        }
+
+        function changeNotePage(delta) {
+            currentNotePage += delta;
+            loadNotifications();
         }
 
         async function loadNotifications() {
             const archived = currentView === 'archive';
-            const res = await fetch(`${API_BASE}/notifications?archived=${archived}`);
-            const notes = await res.json();
+            const skip = (currentNotePage - 1) * notePageSize;
+            
+            const res = await fetch(`${API_BASE}/notifications?archived=${archived}&skip=${skip}&limit=${notePageSize}`);
+            const data = await res.json();
+            
+            const notes = data.items;
+            totalItems = data.total;
+            
             const container = document.getElementById('notesContainer');
             container.innerHTML = '';
 
             if (notes.length === 0) {
                 container.innerHTML = `<div style="text-align:center; padding:3rem; color:var(--text-muted)"><i class="fas fa-bell-slash fa-2x"></i><p style="margin-top:1rem">${archived ? 'No archived notifications.' : 'All caught up!'}</p></div>`;
+                document.getElementById('notePagination').style.display = 'none';
                 return;
             }
+
+            document.getElementById('notePagination').style.display = 'flex';
+            document.getElementById('notePageInfo').innerText = `Page ${currentNotePage} of ${Math.ceil(totalItems / notePageSize) || 1}`;
+            document.getElementById('prevNoteBtn').disabled = currentNotePage === 1;
+            document.getElementById('nextNoteBtn').disabled = currentNotePage >= Math.ceil(totalItems / notePageSize);
+            document.querySelectorAll('#notePagination button').forEach(btn => btn.style.opacity = btn.disabled ? '0.5' : '1');
 
             notes.forEach(n => {
                 const badgeClass = n.type === 'accepted' ? 'type-accepted' : 
@@ -132,6 +168,7 @@
                 
                 const card = document.createElement('div');
                 card.className = 'note-card';
+                card.style.opacity = archived ? '0.7' : '1';
                 card.innerHTML = `
                     <div style="display:flex; align-items:center; gap: 10px;">
                         <span class="type-badge ${badgeClass}">${n.type.replace('_', ' ')}</span>
