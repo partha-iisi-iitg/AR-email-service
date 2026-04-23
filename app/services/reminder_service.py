@@ -13,8 +13,10 @@ def check_reminders():
     
     try:
         # 1. Find active examiners who haven't acknowledged and need a reminder
-        # Conditions: status='active', sent_count < 3, last_sent_at <= (now - 7 days)
-        seven_days_ago = datetime.now() - timedelta(days=7)
+        # Conditions: status='active', sent_count < max_reminders, last_sent_at <= (now - interval_days)
+        interval_days = int(os.getenv('REMINDER_INTERVAL_DAYS', 7))
+        max_reminders = int(os.getenv('MAX_REMINDERS', 3))
+        interval_ago = datetime.now() - timedelta(days=interval_days)
         
         query = """
             SELECT e.*, s.name as student_name, a.email as acc_email, a.password as acc_pass, a.smtp_host, a.smtp_port
@@ -22,10 +24,10 @@ def check_reminders():
             JOIN students s ON e.student_id = s.id
             JOIN outlook_accounts a ON e.outlook_account_id = a.id
             WHERE e.status = 'active' 
-            AND e.sent_count < 3
+            AND e.sent_count < %s
             AND e.last_sent_at <= %s
         """
-        cursor.execute(query, (seven_days_ago,))
+        cursor.execute(query, (max_reminders, interval_ago))
         pending_reminders = cursor.fetchall()
         
         for rem in pending_reminders:
@@ -54,22 +56,16 @@ def check_reminders():
                     (rem['id'], 'reminder_sent', f"Sent reminder #{new_sent_count}")
                 )
                 
-                # If this was the 3rd email and they still haven't responded, mark as skipped and trig rotation
-                if new_sent_count >= 3:
-                     # Check will be done in the next block or next run? 
-                     # Let's handle 'Skipped' logic in a separate pass to be clean.
+                # If this was the final email and they still haven't responded, mark as skipped and trig rotation
+                if new_sent_count >= max_reminders:
                      pass
         
-        # 2. Handle 'Skipped' logic: If sent_count == 3 AND it's been 7 days since last sent AND status is still active
-        # Actually, let's mark them skipped immediately if sent_count reaches 3 and they haven't acknowledged after another 7 days?
-        # User said: "if they don't respond after 3 emails, we skip them."
-        # This means 1 initial + 2 reminders. Total 3.
-        
+        # 2. Handle 'Skipped' logic: If sent_count == max_reminders AND it's been interval_days since last sent AND status is still active
         cursor.execute("""
             UPDATE examiners e
             SET status = 'skipped'
-            WHERE status = 'active' AND sent_count >= 3 AND last_sent_at <= %s
-        """, (seven_days_ago,))
+            WHERE status = 'active' AND sent_count >= %s AND last_sent_at <= %s
+        """, (max_reminders, interval_ago))
         
         # 3. Handle rotation: If an examiner is 'skipped', find the next one in priority for that category
         # This requires finding students who need more 'active' examiners.
@@ -91,18 +87,37 @@ def check_reminders():
                 if active_count < 2:
                     # Activate the next pending examiner
                     cursor.execute("""
-                        SELECT id FROM examiners
+                        SELECT id, name, email, acknowledgment_token FROM examiners
                         WHERE student_id = %s AND is_indian = %s AND status = 'pending'
                         ORDER BY priority ASC LIMIT 1
                     """, (sid, is_indian))
                     next_ex = cursor.fetchone()
                     
                     if next_ex:
-                        # Activate but needs manual first email or auto?
-                        # User says: "runs 24 7 and sends the first email and the subsequent reminders"
-                        # This implies the system should trigger the first email for backups too.
-                        # Need to decide which account to use. For backups, maybe the first available account or same as others?
-                        pass
+                        # Find a valid outlook account to send from (e.g., the first one)
+                        cursor.execute("SELECT * FROM outlook_accounts WHERE is_active = TRUE LIMIT 1")
+                        acc = cursor.fetchone()
+                        
+                        if acc:
+                            ack_url = f"{os.getenv('APP_URL')}/api/public/acknowledge/{next_ex['acknowledgment_token']}"
+                            # Get student name for the email
+                            cursor.execute("SELECT name FROM students WHERE id = %s", (sid,))
+                            s_name = cursor.fetchone()['name']
+                            
+                            subject, body = generate_reminder_email(next_ex['name'], s_name, ack_url)
+                            
+                            if send_email(next_ex['email'], subject, body, acc):
+                                cursor.execute("""
+                                    UPDATE examiners 
+                                    SET status = 'active', sent_count = 1, last_sent_at = %s, outlook_account_id = %s 
+                                    WHERE id = %s
+                                """, (datetime.now(), acc['id'], next_ex['id']))
+                                
+                                cursor.execute(
+                                    "INSERT INTO audit_logs (examiner_id, action, details) VALUES (%s, %s, %s)",
+                                    (next_ex['id'], 'backup_activated', f"Automatically activated and sent first email using {acc['email']}")
+                                )
+                                print(f"DEBUG: Automated rotation: Activated backup {next_ex['email']} for student {s_name}")
 
         conn.commit()
     except Exception as e:

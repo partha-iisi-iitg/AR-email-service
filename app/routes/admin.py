@@ -60,6 +60,24 @@ async def get_students():
     conn.close()
     return students
 
+@router.delete("/students/{student_id}")
+async def delete_student(student_id: int):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        # First delete examiners (if no ON DELETE CASCADE in schema)
+        cursor.execute("DELETE FROM examiners WHERE student_id = %s", (student_id,))
+        # Delete student
+        cursor.execute("DELETE FROM students WHERE id = %s", (student_id,))
+        conn.commit()
+        return {"status": "success"}
+    except Exception as e:
+        conn.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cursor.close()
+        conn.close()
+
 @router.post("/trigger-first-email")
 async def trigger_first_email(examiner_id: int, account_id: int):
     conn = get_db_connection()

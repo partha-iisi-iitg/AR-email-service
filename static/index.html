@@ -14,8 +14,16 @@
             <nav>
                 <ul>
                     <li><a href="index.html" class="active"><i class="fas fa-home"></i>&nbsp; Dashboard</a></li>
-                    <li><a href="#" onclick="showModal('addStudentModal')"><i class="fas fa-plus-circle"></i>&nbsp; Add Student</a></li>
-                    <li><a href="#" onclick="showModal('uploadModal')"><i class="fas fa-file-upload"></i>&nbsp; Upload Excel</a></li>
+                    <li>
+                        <details class="nav-details" open>
+                            <summary><i class="fas fa-user-graduate"></i>&nbsp; Manage Students</summary>
+                            <ul class="sub-nav">
+                                <li><a href="#" onclick="showModal('addStudentModal')"><i class="fas fa-plus-circle"></i> Add Student</a></li>
+                                <li><a href="students.html"><i class="fas fa-users-cog"></i> Edit/Delete</a></li>
+                                <li><a href="#" onclick="showModal('uploadModal')"><i class="fas fa-file-upload"></i> Upload Excel</a></li>
+                            </ul>
+                        </details>
+                    </li>
                     <li><a href="accounts.html"><i class="fas fa-envelope-open-text"></i>&nbsp; Email Accounts</a></li>
                 </ul>
             </nav>
@@ -71,7 +79,12 @@
     <div id="uploadModal" class="modal-overlay">
         <div class="modal">
             <h3>Upload Student List</h3>
-            <p style="color:var(--text-muted); margin-bottom:1.5rem">Select your .xlsx file containing examiner details.</p>
+            <p style="color:var(--text-muted); margin-bottom:1rem">Select your .xlsx or .csv file containing examiner details.</p>
+            <div style="margin-bottom: 1.5rem;">
+                <a href="sample_template.csv" download class="btn" style="background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: var(--accent); text-decoration: none;">
+                    <i class="fas fa-download"></i>&nbsp; Download Sample Template (.csv)
+                </a>
+            </div>
             <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv">
             <div style="margin-top:2rem; display:flex; gap:1rem; justify-content:flex-end">
                 <button class="btn" style="background:#334155" onclick="closeModal('uploadModal')">Cancel</button>
@@ -119,20 +132,20 @@
                 <div class="modal-section">
                     <h4><i class="fas fa-flag"></i> Indian Examiners</h4>
                     <div class="examiner-inputs" id="manualIndianList">
-                        <div class="examiner-row"><span>#1</span><input type="email" class="manual-email indian-email" placeholder="Email Address"></div>
-                        <div class="examiner-row"><span>#2</span><input type="email" class="manual-email indian-email" placeholder="Email Address"></div>
-                        <div class="examiner-row"><span>#3</span><input type="email" class="manual-email indian-email" placeholder="Email Address"></div>
-                        <div class="examiner-row"><span>#4</span><input type="email" class="manual-email indian-email" placeholder="Email Address"></div>
+                        <div class="examiner-row"><span>#1</span><div class="examiner-fields"><input type="text" class="manual-name indian-name" placeholder="Full Name"><input type="email" class="manual-email indian-email" placeholder="Email Address"></div></div>
+                        <div class="examiner-row"><span>#2</span><div class="examiner-fields"><input type="text" class="manual-name indian-name" placeholder="Full Name"><input type="email" class="manual-email indian-email" placeholder="Email Address"></div></div>
+                        <div class="examiner-row"><span>#3</span><div class="examiner-fields"><input type="text" class="manual-name indian-name" placeholder="Full Name"><input type="email" class="manual-email indian-email" placeholder="Email Address"></div></div>
+                        <div class="examiner-row"><span>#4</span><div class="examiner-fields"><input type="text" class="manual-name indian-name" placeholder="Full Name"><input type="email" class="manual-email indian-email" placeholder="Email Address"></div></div>
                     </div>
                 </div>
 
                 <div class="modal-section">
                     <h4><i class="fas fa-globe"></i> Foreign Examiners</h4>
                     <div class="examiner-inputs" id="manualForeignList">
-                        <div class="examiner-row"><span>#1</span><input type="email" class="manual-email foreign-email" placeholder="Email Address"></div>
-                        <div class="examiner-row"><span>#2</span><input type="email" class="manual-email foreign-email" placeholder="Email Address"></div>
-                        <div class="examiner-row"><span>#3</span><input type="email" class="manual-email foreign-email" placeholder="Email Address"></div>
-                        <div class="examiner-row"><span>#4</span><input type="email" class="manual-email foreign-email" placeholder="Email Address"></div>
+                        <div class="examiner-row"><span>#1</span><div class="examiner-fields"><input type="text" class="manual-name foreign-name" placeholder="Full Name"><input type="email" class="manual-email foreign-email" placeholder="Email Address"></div></div>
+                        <div class="examiner-row"><span>#2</span><div class="examiner-fields"><input type="text" class="manual-name foreign-name" placeholder="Full Name"><input type="email" class="manual-email foreign-email" placeholder="Email Address"></div></div>
+                        <div class="examiner-row"><span>#3</span><div class="examiner-fields"><input type="text" class="manual-name foreign-name" placeholder="Full Name"><input type="email" class="manual-email foreign-email" placeholder="Email Address"></div></div>
+                        <div class="examiner-row"><span>#4</span><div class="examiner-fields"><input type="text" class="manual-name foreign-name" placeholder="Full Name"><input type="email" class="manual-email foreign-email" placeholder="Email Address"></div></div>
                     </div>
                 </div>
             </div>

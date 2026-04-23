@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhD Supervisor - Manage Students</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="dashboard">
+        <aside>
+            <h1>Supervisor Hub</h1>
+            <nav>
+                <ul>
+                    <li><a href="index.html"><i class="fas fa-home"></i>&nbsp; Dashboard</a></li>
+                    <li>
+                        <details class="nav-details" open>
+                            <summary><i class="fas fa-user-graduate"></i>&nbsp; Manage Students</summary>
+                            <ul class="sub-nav">
+                                <li><a href="index.html"><i class="fas fa-plus-circle"></i> Add Student</a></li>
+                                <li><a href="students.html" class="active"><i class="fas fa-users-cog"></i> Edit/Delete</a></li>
+                                <li><a href="index.html"><i class="fas fa-file-upload"></i> Upload Excel</a></li>
+                            </ul>
+                        </details>
+                    </li>
+                    <li><a href="accounts.html"><i class="fas fa-envelope-open-text"></i>&nbsp; Email Accounts</a></li>
+                </ul>
+            </nav>
+        </aside>
+
+        <main>
+            <header>
+                <h2>Manage Students</h2>
+                <span id="currentDate"></span>
+            </header>
+
+            <div class="card">
+                <div class="table-header">
+                    <h3>All Registered Students</h3>
+                    <button class="btn btn-primary" onclick="loadStudentsForManagement()"><i class="fas fa-sync"></i>&nbsp; Refresh</button>
+                </div>
+                <table id="manageStudentTable">
+                    <thead>
+                        <tr>
+                            <th>ID / Roll No</th>
+                            <th>Student Name</th>
+                            <th>Department</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Data populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            loadStudentsForManagement();
+        });
+    </script>
+</body>
+</html>

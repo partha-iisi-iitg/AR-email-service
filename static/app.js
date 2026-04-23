@@ -228,11 +228,14 @@ async function handleManualSave() {
     if (!data.student_name || !data.student_id) return alert("Student Name and ID are required");
 
     // Collect Indian
-    document.querySelectorAll('.indian-email').forEach((el, i) => {
+    const indianEmails = document.querySelectorAll('.indian-email');
+    const indianNames = document.querySelectorAll('.indian-name');
+    indianEmails.forEach((el, i) => {
         if (el.value) {
+            const nameVal = indianNames[i].value.trim() || `Indian Examiner ${i+1}`;
             data.examiners.push({
-                name: `Indian Examiner ${i+1}`,
-                email: el.value,
+                name: nameVal,
+                email: el.value.trim(),
                 country: 'India',
                 is_indian: true,
                 priority: i + 1
@@ -241,11 +244,14 @@ async function handleManualSave() {
     });
 
     // Collect Foreign
-    document.querySelectorAll('.foreign-email').forEach((el, i) => {
+    const foreignEmails = document.querySelectorAll('.foreign-email');
+    const foreignNames = document.querySelectorAll('.foreign-name');
+    foreignEmails.forEach((el, i) => {
         if (el.value) {
+            const nameVal = foreignNames[i].value.trim() || `Foreign Examiner ${i+1}`;
             data.examiners.push({
-                name: `Foreign Examiner ${i+1}`,
-                email: el.value,
+                name: nameVal,
+                email: el.value.trim(),
                 country: 'Other',
                 is_indian: false,
                 priority: i + 1
@@ -266,3 +272,45 @@ async function handleManualSave() {
         alert("Failed to save student");
     }
 }
+
+async function loadStudentsForManagement() {
+    try {
+        const res = await fetch(`${API_BASE}/students`);
+        const students = await res.json();
+        const tbody = document.querySelector('#manageStudentTable tbody');
+        if (!tbody) return; // Might not be on the management page
+        
+        tbody.innerHTML = '';
+
+        students.forEach(s => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td style="font-weight:600; color:var(--text-muted)">${s.roll_no}</td>
+                <td style="font-weight:600">${s.name}</td>
+                <td>${s.department}</td>
+                <td>
+                    <button class="btn" style="background:#334155; margin-right:0.5rem;" onclick="alert('Student edit functionality is coming soon.')"><i class="fas fa-edit"></i> Edit</button>
+                    <button class="btn" style="background:var(--danger);" onclick="deleteStudent(${s.id})"><i class="fas fa-trash"></i> Delete</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    } catch (e) {
+        console.error("Failed to load students for management", e);
+    }
+}
+
+async function deleteStudent(id) {
+    if (!confirm("Are you sure you want to completely delete this student and all their examiner data? This cannot be undone.")) return;
+
+    try {
+        const res = await fetch(`${API_BASE}/students/${id}`, { method: 'DELETE' });
+        if (!res.ok) throw new Error('Server returned ' + res.status);
+        alert("Student deleted successfully.");
+        loadStudentsForManagement();
+    } catch (e) {
+        alert("Failed to delete student. Ensure the backend server was restarted to apply new changes.");
+        console.error(e);
+    }
+}
+

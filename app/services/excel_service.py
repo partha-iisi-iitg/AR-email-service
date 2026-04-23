@@ -28,12 +28,14 @@ def process_examiner_excel(file_content, filename="file.xlsx"):
         
         # Indian Examiners
         for i in range(1, 5):
-            col = f'indian_{i}_email'
-            if col in df.columns:
-                email = row.get(col)
+            email_col = f'indian_{i}_email'
+            name_col = f'indian_{i}_name'
+            if email_col in df.columns:
+                email = row.get(email_col)
                 if email and pd.notna(email):
+                    name_val = row.get(name_col) if name_col in df.columns and pd.notna(row.get(name_col)) else f"Indian Examiner {i}"
                     student["examiners"].append({
-                        "name": f"Indian Examiner {i}",
+                        "name": str(name_val).strip(),
                         "email": str(email).strip(),
                         "country": "India",
                         "is_indian": True,
@@ -42,12 +44,14 @@ def process_examiner_excel(file_content, filename="file.xlsx"):
                 
         # Foreign Examiners
         for i in range(1, 5):
-            col = f'foreign_{i}_email'
-            if col in df.columns:
-                email = row.get(col)
+            email_col = f'foreign_{i}_email'
+            name_col = f'foreign_{i}_name'
+            if email_col in df.columns:
+                email = row.get(email_col)
                 if email and pd.notna(email):
+                    name_val = row.get(name_col) if name_col in df.columns and pd.notna(row.get(name_col)) else f"Foreign Examiner {i}"
                     student["examiners"].append({
-                        "name": f"Foreign Examiner {i}",
+                        "name": str(name_val).strip(),
                         "email": str(email).strip(),
                         "country": "Other",
                         "is_indian": False,
