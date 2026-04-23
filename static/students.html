@@ -7,26 +7,11 @@
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body>
+<body data-page="students">
     <div class="dashboard">
         <aside>
             <h1>Supervisor Hub</h1>
-            <nav>
-                <ul>
-                    <li><a href="index.html"><i class="fas fa-home"></i>&nbsp; Dashboard</a></li>
-                    <li>
-                        <details class="nav-details" open>
-                            <summary><i class="fas fa-user-graduate"></i>&nbsp; Manage Students</summary>
-                            <ul class="sub-nav">
-                                <li><a href="index.html"><i class="fas fa-plus-circle"></i> Add Student</a></li>
-                                <li><a href="students.html" class="active"><i class="fas fa-users-cog"></i> Edit/Delete</a></li>
-                                <li><a href="index.html"><i class="fas fa-file-upload"></i> Upload Excel</a></li>
-                            </ul>
-                        </details>
-                    </li>
-                    <li><a href="accounts.html"><i class="fas fa-envelope-open-text"></i>&nbsp; Email Accounts</a></li>
-                </ul>
-            </nav>
+            <nav id="sidebarNav"></nav>
         </aside>
 
         <main>

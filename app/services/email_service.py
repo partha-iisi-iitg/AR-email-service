@@ -29,15 +29,20 @@ def send_email(to_email, subject, body, account):
         return False
 
 def generate_reminder_email(examiner_name, student_name, acknowledgment_url, attempt_number=1):
+    reject_url = acknowledgment_url.replace("/acknowledge/", "/reject/")
+    
     templates = {
         1: {
             "subject": f"Invitation: PhD Thesis Examination - {student_name}",
             "body": f"""
                 <p>Dear {examiner_name},</p>
                 <p>We are pleased to invite you to examine the PhD thesis of <b>{student_name}</b>.</p>
-                <p>Please click the button below to acknowledge receipt of this invitation:</p>
-                <p><a href="{acknowledgment_url}" style="background:#4f46e5; color:white; padding:10px 20px; text-decoration:none; border-radius:5px; display:inline-block;">Acknowledge Receipt</a></p>
-                <p>Best Regards,<br>Academic Office</p>
+                <p>Please click below to let us know your availability:</p>
+                <div style="margin:20px 0;">
+                    <a href="{acknowledgment_url}" style="background:#4f46e5; color:white; padding:10px 20px; text-decoration:none; border-radius:5px; display:inline-block; margin-right:10px;">Acknowledge Receipt</a>
+                    <a href="{reject_url}" style="background:#64748b; color:white; padding:10px 20px; text-decoration:none; border-radius:5px; display:inline-block;">Decline Invitation</a>
+                </div>
+                <p>Best Regards,<br>Academic Research</p>
             """
         },
         2: {
@@ -45,9 +50,12 @@ def generate_reminder_email(examiner_name, student_name, acknowledgment_url, att
             "body": f"""
                 <p>Dear {examiner_name},</p>
                 <p>This is a follow-up regarding the invitation to examine the PhD thesis of <b>{student_name}</b>.</p>
-                <p>If you have not already done so, please acknowledge the receipt by clicking below:</p>
-                <p><a href="{acknowledgment_url}" style="background:#4f46e5; color:white; padding:10px 20px; text-decoration:none; border-radius:5px; display:inline-block;">Acknowledge Receipt</a></p>
-                <p>Thank you for your time.</p>
+                <p>Please let us know if you can proceed by clicking one of the options below:</p>
+                <div style="margin:20px 0;">
+                    <a href="{acknowledgment_url}" style="background:#4f46e5; color:white; padding:10px 20px; text-decoration:none; border-radius:5px; display:inline-block; margin-right:10px;">Acknowledge Receipt</a>
+                    <a href="{reject_url}" style="background:#64748b; color:white; padding:10px 20px; text-decoration:none; border-radius:5px; display:inline-block;">Decline Invitation</a>
+                </div>
+                <p>Best Regards,<br>Academic Research</p>
             """
         },
         3: {
@@ -55,9 +63,12 @@ def generate_reminder_email(examiner_name, student_name, acknowledgment_url, att
             "body": f"""
                 <p>Dear {examiner_name},</p>
                 <p>This is the <b>final reminder</b> regarding the thesis examination for <b>{student_name}</b>.</p>
-                <p style="color:red;"><b>Warning:</b> If you do not respond shortly, this invitation link will expire and we will proceed with an alternate examiner.</p>
-                <p><a href="{acknowledgment_url}" style="background:#ef4444; color:white; padding:10px 20px; text-decoration:none; border-radius:5px; display:inline-block;">Acknowledge Now</a></p>
-                <p>Best Regards,<br>Academic Office</p>
+                <p style="color:red;"><b>Warning:</b> If you do not respond shortly, this invitation link will expire.</p>
+                <div style="margin:20px 0;">
+                    <a href="{acknowledgment_url}" style="background:#ef4444; color:white; padding:10px 20px; text-decoration:none; border-radius:5px; display:inline-block; margin-right:10px;">Acknowledge Now</a>
+                    <a href="{reject_url}" style="background:#64748b; color:white; padding:10px 20px; text-decoration:none; border-radius:5px; display:inline-block;">Decline Invitation</a>
+                </div>
+                <p>Best Regards,<br>Academic Research</p>
             """
         }
     }

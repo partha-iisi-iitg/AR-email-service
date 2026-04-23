@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS examiners (
     country VARCHAR(100) NOT NULL,
     is_indian BOOLEAN DEFAULT FALSE,
     priority INT NOT NULL,
-    status ENUM('pending', 'active', 'acknowledged', 'skipped') DEFAULT 'pending',
+    status ENUM('pending', 'active', 'acknowledged', 'skipped', 'rejected') DEFAULT 'pending',
     sent_count INT DEFAULT 0,
     last_sent_at DATETIME DEFAULT NULL,
     outlook_account_id INT DEFAULT NULL,
@@ -43,4 +43,14 @@ CREATE TABLE IF NOT EXISTS audit_logs (
     details TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (examiner_id) REFERENCES examiners(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    type VARCHAR(50), -- 'accepted', 'rejected', 'skipped'
+    student_name VARCHAR(255),
+    examiner_name VARCHAR(255),
+    message TEXT,
+    is_read BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

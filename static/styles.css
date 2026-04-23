@@ -177,8 +177,13 @@ td {
     font-size: 0.875rem;
 }
 
-tr:hover {
-    background-color: rgba(255,255,255,0.01);
+tbody tr:hover { background-color: rgba(255,255,255,0.02); }
+
+.row-complete {
+    background-color: rgba(34, 197, 94, 0.03) !important;
+}
+.row-complete td:first-child {
+    border-left: 4px solid var(--success);
 }
 
 /* Buttons */
@@ -210,10 +215,11 @@ tr:hover {
     font-weight: 500;
 }
 
-.badge-pending { background: #334155; color: #cbd5e1; }
-.badge-active { background: #1e3a8a; color: #93c5fd; }
-.badge-acknowledged { background: #064e3b; color: #6ee7b7; }
-.badge-skipped { background: #7f1d1d; color: #fca5a5; }
+.badge-pending { background: #334155; color: #ffffff; }
+.badge-active { background: #1e3a8a; color: #ffffff; }
+.badge-acknowledged { background: #064e3b; color: #ffffff; }
+.badge-skipped { background: #92400e; color: #ffffff; }
+.badge-rejected { background: #991b1b; color: #ffffff; }
 
 /* Modals */
 .modal-overlay {

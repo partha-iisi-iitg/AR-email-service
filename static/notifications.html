@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhD Supervisor - Notifications</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .note-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: 0.2s;
+        }
+        .note-card:hover { border-color: var(--accent); background: rgba(255,255,255,0.05); }
+        .note-content h4 { margin: 0; font-size: 1rem; color: var(--text-main); }
+        .note-content p { margin: 0; color: var(--text-muted); font-size: 0.85rem; }
+        .type-badge {
+            display: inline-block;
+            padding: 0.1rem 0.4rem;
+            border-radius: 4px;
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-right: 0.5rem;
+        }
+        .type-accepted { background: #065f46; color: #34d399; }
+        .type-rejected { background: #991b1b; color: #f87171; }
+        .type-skipped { background: #92400e; color: #fbbf24; }
+        .type-backup { background: #1e40af; color: #93c5fd; }
+        
+        .view-toggle {
+            display: flex;
+            background: rgba(255,255,255,0.05);
+            padding: 0.25rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+            width: fit-content;
+        }
+        .toggle-btn {
+            padding: 0.4rem 1rem;
+            border-radius: 0.4rem;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+        .toggle-btn.active {
+            background: var(--accent);
+            color: white;
+        }
+    </style>
+</head>
+<body data-page="notifications">
+    <div class="dashboard">
+        <aside>
+            <h1>Supervisor Hub</h1>
+            <nav id="sidebarNav"></nav>
+        </aside>
+
+        <main>
+            <header>
+                <h2>Activity Notifications</h2>
+                <span id="currentDate"></span>
+            </header>
+
+            <div class="view-toggle">
+                <button id="activeViewBtn" class="toggle-btn active" onclick="setView('active')">Active</button>
+                <button id="archiveViewBtn" class="toggle-btn" onclick="setView('archive')">Archive</button>
+            </div>
+
+            <div class="card" id="notificationList">
+                <div id="notesContainer" style="padding:0.75rem">
+                    <!-- Notifications populated here -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        let currentView = 'active';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderSidebar('notifications');
+            loadNotifications();
+            updateCounts();
+        });
+
+        function setView(view) {
+            currentView = view;
+            document.getElementById('activeViewBtn').classList.toggle('active', view === 'active');
+            document.getElementById('archiveViewBtn').classList.toggle('active', view === 'archive');
+            loadNotifications();
+        }
+
+        async function updateCounts() {
+            // Unread count
+            const resActive = await fetch(`${API_BASE}/notifications?archived=false`);
+            const active = await resActive.json();
+            document.getElementById('activeViewBtn').innerText = `Active (${active.length})`;
+
+            // Archived count (up to 50)
+            const resArchive = await fetch(`${API_BASE}/notifications?archived=true`);
+            const archived = await resArchive.json();
+            document.getElementById('archiveViewBtn').innerText = `Archive (${archived.length})`;
+        }
+
+        async function loadNotifications() {
+            const archived = currentView === 'archive';
+            const res = await fetch(`${API_BASE}/notifications?archived=${archived}`);
+            const notes = await res.json();
+            const container = document.getElementById('notesContainer');
+            container.innerHTML = '';
+
+            if (notes.length === 0) {
+                container.innerHTML = `<div style="text-align:center; padding:3rem; color:var(--text-muted)"><i class="fas fa-bell-slash fa-2x"></i><p style="margin-top:1rem">${archived ? 'No archived notifications.' : 'All caught up!'}</p></div>`;
+                return;
+            }
+
+            notes.forEach(n => {
+                const badgeClass = n.type === 'accepted' ? 'type-accepted' : 
+                                  n.type === 'rejected' ? 'type-rejected' :
+                                  n.type === 'skipped'  ? 'type-skipped'  : 'type-backup';
+                
+                const card = document.createElement('div');
+                card.className = 'note-card';
+                card.innerHTML = `
+                    <div style="display:flex; align-items:center; gap: 10px;">
+                        <span class="type-badge ${badgeClass}">${n.type.replace('_', ' ')}</span>
+                        <div class="note-content">
+                            <h4>${n.student_name}</h4>
+                            <p style="margin-top: 2px;">${n.message}</p>
+                        </div>
+                    </div>
+                    ${!archived ? `<button class="btn" style="background:#4f46e5; padding:0.2rem 0.6rem; font-size: 0.8rem;" onclick="markAsRead(${n.id})"><i class="fas fa-check"></i> OK</button>` : ''}
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        async function markAsRead(id) {
+            await fetch(`${API_BASE}/notifications/${id}/read`, { method: 'POST' });
+            loadNotifications();
+            updateCounts();
+            updateNotificationBadge();
+        }
+    </script>
+</body>
+</html>

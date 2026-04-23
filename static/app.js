@@ -1,10 +1,86 @@
 const API_BASE = '/api/admin';
+let allStudents = [];
+let filteredStudents = [];
+let currentPage = 1;
+let pageSize = 10;
+let systemRequirements = { indian: 1, foreign: 1 };
 
 document.addEventListener('DOMContentLoaded', () => {
-    document.getElementById('currentDate').innerText = new Date().toLocaleDateString('en-IN', { dateStyle: 'long' });
-    loadStats();
-    loadStudents();
+    const page = document.body.dataset.page || 'dashboard';
+    renderSidebar(page);
+    updateNotificationBadge();
+    
+    if (page === 'dashboard') {
+        loadStats();
+        loadStudents();
+        
+        // Add search listener
+        const searchInput = document.getElementById('studentSearch');
+        if (searchInput) {
+            searchInput.addEventListener('input', (e) => {
+                const term = e.target.value.toLowerCase();
+                filteredStudents = allStudents.filter(s => 
+                    s.name.toLowerCase().includes(term) || 
+                    s.roll_no.toLowerCase().includes(term) ||
+                    s.department.toLowerCase().includes(term)
+                );
+                currentPage = 1;
+                renderTablePage();
+            });
+        }
+    }
+    
+    const dateEl = document.getElementById('currentDate');
+    if (dateEl) {
+        dateEl.innerText = new Date().toLocaleDateString('en-IN', { dateStyle: 'long' });
+    }
 });
+
+function renderSidebar(activePage) {
+    const container = document.getElementById('sidebarNav');
+    if (!container) return;
+
+    container.innerHTML = `
+        <ul>
+            <li><a href="index.html" class="${activePage === 'dashboard' ? 'active' : ''}"><i class="fas fa-home"></i>&nbsp; Dashboard</a></li>
+            <li>
+                <details class="nav-details" ${activePage === 'dashboard' ? 'open' : ''}>
+                    <summary><i class="fas fa-user-graduate"></i>&nbsp; Manage Students</summary>
+                    <ul class="sub-nav">
+                        <li><a href="#" onclick="showModal('addStudentModal')"><i class="fas fa-plus-circle"></i> Add Student</a></li>
+                        <li><a href="students.html" class="${activePage === 'students' ? 'active' : ''}"><i class="fas fa-users-cog"></i> Edit/Delete</a></li>
+                        <li><a href="#" onclick="showModal('uploadModal')"><i class="fas fa-file-upload"></i> Upload Excel</a></li>
+                    </ul>
+                </details>
+            </li>
+            <li><a href="accounts.html" class="${activePage === 'accounts' ? 'active' : ''}"><i class="fas fa-envelope-open-text"></i>&nbsp; Email Accounts</a></li>
+            <li>
+                <a href="notifications.html" class="${activePage === 'notifications' ? 'active' : ''}" style="display:flex; justify-content:space-between; align-items:center">
+                    <span><i class="fas fa-bell"></i>&nbsp; Notifications</span>
+                    <span id="navBadge" class="badge" style="background:#e11d48; padding:2px 8px; border-radius:10px; font-size:0.7rem; display:none">0</span>
+                </a>
+            </li>
+        </ul>
+    `;
+}
+
+async function updateNotificationBadge() {
+    try {
+        const res = await fetch(`${API_BASE}/notifications`);
+        const notes = await res.json();
+        const badge = document.getElementById('navBadge');
+        if (badge) {
+            if (notes.length > 0) {
+                badge.innerText = notes.length;
+                badge.style.display = 'inline-block';
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+    } catch (e) {
+        console.error("Failed to update badge", e);
+    }
+}
 
 function showModal(id) {
     document.getElementById(id).style.display = 'flex';
@@ -19,7 +95,17 @@ async function loadStats() {
     try {
         const res = await fetch(`${API_BASE}/stats`);
         const data = await res.json();
-        document.getElementById('statTotalStudents').innerText = data.total_students;
+        
+        if (data.requirements) {
+            systemRequirements = data.requirements;
+            // Re-render table if on dashboard to update "Complete" checks
+            if (document.body.dataset.page === 'dashboard') renderTablePage();
+        }
+
+        const totalStudentsEl = document.getElementById('statTotalStudents');
+        if (totalStudentsEl) {
+            totalStudentsEl.innerText = data.total_students || 0;
+        }
         
         const active = data.examiner_status.find(s => s.status === 'active')?.count || 0;
         const ack = data.examiner_status.find(s => s.status === 'acknowledged')?.count || 0;
@@ -31,40 +117,109 @@ async function loadStats() {
     }
 }
 
+function changePageSize() {
+    pageSize = parseInt(document.getElementById('pageSizeSelect').value);
+    currentPage = 1;
+    renderTablePage();
+}
+
+function prevPage() {
+    if (currentPage > 1) {
+        currentPage--;
+        renderTablePage();
+    }
+}
+
+function nextPage() {
+    const maxPage = Math.ceil(filteredStudents.length / pageSize);
+    if (currentPage < maxPage) {
+        currentPage++;
+        renderTablePage();
+    }
+}
+
 async function loadStudents() {
     try {
         const res = await fetch(`${API_BASE}/students`);
-        const students = await res.json();
-        const tbody = document.querySelector('#studentTable tbody');
-        tbody.innerHTML = '';
-
-        students.forEach(s => {
-            const tr = document.createElement('tr');
-            
-            const indianStatus = summarizeExaminers(s.examiners.filter(ex => ex.is_indian));
-            const foreignStatus = summarizeExaminers(s.examiners.filter(ex => !ex.is_indian));
-
-            tr.innerHTML = `
-                <td>
-                    <div style="font-weight:600">${s.name}</div>
-                    <div style="font-size:0.75rem; color:var(--text-muted)">${s.roll_no}</div>
-                </td>
-                <td>${s.department}</td>
-                <td>${indianStatus}</td>
-                <td>${foreignStatus}</td>
-                <td>
-                    <button class="btn" style="background:#334155" onclick="viewDetails(${JSON.stringify(s).replace(/"/g, '&quot;')})">Manage</button>
-                </td>
-            `;
-            tbody.appendChild(tr);
-        });
+        allStudents = await res.json();
+        filteredStudents = [...allStudents];
+        currentPage = 1;
+        renderTablePage();
     } catch (e) {
         console.error("Failed to load students", e);
     }
 }
 
+function renderTablePage() {
+    const tbody = document.querySelector('#studentTable tbody');
+    if (!tbody) return;
+
+    const start = (currentPage - 1) * pageSize;
+    const end = start + pageSize;
+    const pageData = filteredStudents.slice(start, end);
+
+    tbody.innerHTML = '';
+    pageData.forEach(s => {
+        const tr = document.createElement('tr');
+        
+        const indianAcks = s.examiners.filter(ex => ex.is_indian && ex.status === 'acknowledged').length;
+        const foreignAcks = s.examiners.filter(ex => !ex.is_indian && ex.status === 'acknowledged').length;
+        const isComplete = (indianAcks >= systemRequirements.indian) && (foreignAcks >= systemRequirements.foreign);
+        
+        if (isComplete) tr.classList.add('row-complete');
+
+        const indianStatus = summarizeExaminers(s.examiners.filter(ex => ex.is_indian));
+        const foreignStatus = summarizeExaminers(s.examiners.filter(ex => !ex.is_indian));
+
+        tr.innerHTML = `
+            <td>
+                <div style="display:flex; align-items:center; gap:8px">
+                    <div>
+                        <div style="font-weight:600">${s.name} ${isComplete ? '<i class="fas fa-check-circle" style="color:var(--success)"></i>' : ''}</div>
+                        <div style="font-size:0.75rem; color:var(--text-muted)">${s.roll_no}</div>
+                    </div>
+                    ${isComplete ? '<span class="badge" style="background:var(--success); color:white; font-size:0.6rem">COMPLETE</span>' : ''}
+                </div>
+            </td>
+            <td>${s.department}</td>
+            <td>${indianStatus}</td>
+            <td>${foreignStatus}</td>
+            <td>
+                <button class="btn" style="background:#6366f1; font-weight:600;" onclick="viewDetails(${JSON.stringify(s).replace(/"/g, '&quot;')})">Manage</button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+
+    // Update pagination info
+    const info = document.getElementById('paginationInfo');
+    if (info) {
+        const total = filteredStudents.length;
+        const actualEnd = Math.min(end, total);
+        info.innerText = `Showing ${total === 0 ? 0 : start + 1} to ${actualEnd} of ${total} entries`;
+    }
+}
+
 function summarizeExaminers(examiners) {
     return examiners.map(ex => `<span class="badge badge-${ex.status}" title="${ex.email}">${ex.status}</span>`).join(' ');
+}
+
+// Custom Modal Confirmation
+let confirmPromise = null;
+
+function showConfirm(title, message) {
+    document.getElementById('confirmTitle').innerText = title;
+    document.getElementById('confirmMessage').innerHTML = message;
+    showModal('confirmModal');
+    return new Promise((resolve) => {
+        confirmPromise = resolve;
+    });
+}
+
+function handleConfirm(result) {
+    closeModal('confirmModal');
+    if (confirmPromise) confirmPromise(result);
+    confirmPromise = null;
 }
 
 async function handleUpload() {
@@ -152,8 +307,22 @@ async function viewDetails(student) {
     const res = await fetch(`${API_BASE}/accounts`);
     const accounts = await res.json();
     
+    // Find if an account is already linked to this student
+    const linkedEx = student.examiners.find(ex => ex.account_email);
+    const linkedAccountEmail = linkedEx ? linkedEx.account_email : null;
+
     const container = document.getElementById('examinerListContainer');
-    container.innerHTML = `<h4>${student.name} - Examiners</h4><br>`;
+    container.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; border-bottom:1px solid var(--border); padding-bottom:1rem">
+            <h3 style="margin:0">${student.name}</h3>
+            <div style="text-align:right">
+                <div style="font-size:0.75rem; color:var(--text-muted)">Linked Sender:</div>
+                <div style="font-weight:600; color:${linkedAccountEmail ? 'var(--accent)' : 'var(--text-muted)'}">
+                    ${linkedAccountEmail || 'No sender linked yet'}
+                </div>
+            </div>
+        </div>
+    `;
     
     const table = document.createElement('table');
     table.innerHTML = `
@@ -162,7 +331,7 @@ async function viewDetails(student) {
                 <th>Name/Email</th>
                 <th>Priority</th>
                 <th>Status</th>
-                <th>Sent Count</th>
+                <th>Reminders</th>
                 <th>Actions</th>
             </tr>
         </thead>
@@ -172,21 +341,35 @@ async function viewDetails(student) {
     const tbody = table.querySelector('tbody');
     student.examiners.forEach(ex => {
         const tr = document.createElement('tr');
+        
+        const isPending = ex.status === 'pending';
+        const isActive = ex.status === 'active';
+        const linkedAccountId = student.examiners.find(e => e.outlook_account_id)?.outlook_account_id;
+
         tr.innerHTML = `
             <td>
-                <div>${ex.name}</div>
-                <div style="font-size:0.75rem">${ex.email} (${ex.country})</div>
+                <div style="font-weight:600">${ex.name}</div>
+                <div style="font-size:0.75rem; color:var(--text-muted)">${ex.email} (${ex.country})</div>
             </td>
             <td>${ex.priority}</td>
             <td><span class="badge badge-${ex.status}">${ex.status}</span></td>
-            <td>${ex.sent_count}</td>
+            <td>${ex.sent_count} / 3</td>
             <td>
-                ${ex.status === 'pending' ? `
-                    <select id="acc_select_${ex.id}" style="width:150px; display:inline-block; margin-right:5px">
-                        ${accounts.map(a => `<option value="${a.id}">${a.email}</option>`).join('')}
-                    </select>
-                    <button class="btn btn-primary" onclick="triggerEmail(${ex.id})">Send First Email</button>
-                ` : 'System managed'}
+                ${(isPending || isActive) ? `
+                    <div style="display:flex; flex-direction:column; gap: 5px; min-width: 130px;">
+                        <select id="acc_select_${ex.id}" style="width:100%; background:rgba(255,255,255,0.05); border:1px solid var(--border); color:white; border-radius:4px; padding:4px; font-size:0.8rem;">
+                            ${accounts.map(a => `<option value="${a.id}" ${ex.outlook_account_id == a.id ? 'selected' : ''}>${a.email}</option>`).join('')}
+                        </select>
+                        <button class="btn" 
+                                style="padding: 0.35rem 0.75rem; font-size: 0.8rem; display: flex; align-items: center; gap: 5px; justify-content: center; width: 100%;
+                                       background: ${isActive ? 'rgba(245, 158, 11, 0.1)' : 'var(--primary)'}; 
+                                       border: 1px solid ${isActive ? 'rgba(245, 158, 11, 0.5)' : 'transparent'}; 
+                                       color: ${isActive ? '#fbbf24' : 'white'};"
+                                onclick="triggerEmail(${ex.id}, null)">
+                            <i class="fas ${isActive ? 'fa-redo' : 'fa-paper-plane'}"></i> ${isActive ? 'Re-send' : 'Invite'}
+                        </button>
+                    </div>
+                ` : '<span style="font-size:0.8rem; color:var(--text-muted)">Process Finished</span>'}
             </td>
         `;
         tbody.appendChild(tr);
@@ -196,9 +379,26 @@ async function viewDetails(student) {
     showModal('examinerModal');
 }
 
-async function triggerEmail(examinerId) {
-    const accountId = document.getElementById(`acc_select_${examinerId}`).value;
-    if (!accountId) return alert("Select an account first");
+async function triggerEmail(examinerId, linkedAccountId = null) {
+    let accountId = linkedAccountId;
+    let accountEmail = "the linked account";
+    
+    if (!accountId) {
+        const select = document.getElementById(`acc_select_${examinerId}`);
+        if (select) {
+            accountId = select.value;
+            accountEmail = select.options[select.selectedIndex].text;
+        }
+    }
+
+    if (!accountId) return alert("No sender account available.");
+
+    const confirmed = await showConfirm(
+        "Send Invitation?",
+        `Are you sure you want to send an invitation email using <strong>${accountEmail}</strong>?`
+    );
+    
+    if (!confirmed) return;
 
     try {
         const res = await fetch(`${API_BASE}/trigger-first-email?examiner_id=${examinerId}&account_id=${accountId}`, {
@@ -206,7 +406,7 @@ async function triggerEmail(examinerId) {
         });
         const data = await res.json();
         if (data.status === 'success') {
-            alert("Email sent and tracking started!");
+            alert("Email sent manually!");
             closeModal('examinerModal');
             loadStudents();
         } else {

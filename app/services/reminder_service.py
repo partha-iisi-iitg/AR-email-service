@@ -61,7 +61,17 @@ def check_reminders():
                 if new_sent_count >= max_reminders:
                      pass
         
-        # 2. Handle 'Skipped' logic: If sent_count == max_reminders AND it's been interval_days since last sent AND status is still active
+        # 2. Handle 'Skipped' logic
+        cursor.execute("SELECT id, name, student_id FROM examiners WHERE status = 'active' AND sent_count >= %s AND last_sent_at <= %s", (max_reminders, interval_ago))
+        skipping = cursor.fetchall()
+        for s in skipping:
+            cursor.execute("SELECT name FROM students WHERE id = %s", (s['student_id'],))
+            s_name = cursor.fetchone()['name']
+            cursor.execute("""
+                INSERT INTO notifications (type, student_name, examiner_name, message)
+                VALUES (%s, %s, %s, %s)
+            """, ('skipped', s_name, s['name'], f"Prof. {s['name']} has reached max reminders for {s_name}."))
+
         cursor.execute("""
             UPDATE examiners e
             SET status = 'skipped'
@@ -77,49 +87,7 @@ def check_reminders():
         
         for sid in student_ids:
             for is_indian in [True, False]:
-                # How many are currently active or acknowledged?
-                cursor.execute("""
-                    SELECT COUNT(*) as count FROM examiners 
-                    WHERE student_id = %s AND is_indian = %s 
-                    AND (status = 'active' OR status = 'acknowledged')
-                """, (sid, is_indian))
-                active_count = cursor.fetchone()['count']
-                
-                if active_count < 2:
-                    # Activate the next pending examiner
-                    cursor.execute("""
-                        SELECT id, name, email, acknowledgment_token FROM examiners
-                        WHERE student_id = %s AND is_indian = %s AND status = 'pending'
-                        ORDER BY priority ASC LIMIT 1
-                    """, (sid, is_indian))
-                    next_ex = cursor.fetchone()
-                    
-                    if next_ex:
-                        # Find a valid outlook account to send from (e.g., the first one)
-                        cursor.execute("SELECT * FROM outlook_accounts WHERE is_active = TRUE LIMIT 1")
-                        acc = cursor.fetchone()
-                        
-                        if acc:
-                            ack_url = f"{os.getenv('APP_URL')}/api/public/acknowledge/{next_ex['acknowledgment_token']}"
-                            # Get student name for the email
-                            cursor.execute("SELECT name FROM students WHERE id = %s", (sid,))
-                            s_name = cursor.fetchone()['name']
-                            
-                            # Backup activation is always the 'first' email (attempt 1)
-                            subject, body = generate_reminder_email(next_ex['name'], s_name, ack_url, 1)
-                            
-                            if send_email(next_ex['email'], subject, body, acc):
-                                cursor.execute("""
-                                    UPDATE examiners 
-                                    SET status = 'active', sent_count = 1, last_sent_at = %s, outlook_account_id = %s 
-                                    WHERE id = %s
-                                """, (datetime.now(), acc['id'], next_ex['id']))
-                                
-                                cursor.execute(
-                                    "INSERT INTO audit_logs (examiner_id, action, details) VALUES (%s, %s, %s)",
-                                    (next_ex['id'], 'backup_activated', f"Automatically activated and sent first email using {acc['email']}")
-                                )
-                                print(f"DEBUG: Automated rotation: Activated backup {next_ex['email']} for student {s_name}")
+                trigger_rotation(sid, is_indian, cursor)
 
         conn.commit()
     except Exception as e:
@@ -128,3 +96,55 @@ def check_reminders():
     finally:
         cursor.close()
         conn.close()
+def trigger_rotation(sid, is_indian, cursor):
+    # Get required count for this category
+    required_count = int(os.getenv("REQUIRED_INDIAN_EXAMINERS", 1)) if is_indian else int(os.getenv("REQUIRED_FOREIGN_EXAMINERS", 1))
+
+    # Count how many are currently Acknowledged
+    cursor.execute("SELECT COUNT(*) as count FROM examiners WHERE student_id = %s AND is_indian = %s AND status = 'acknowledged'", (sid, is_indian))
+    acknowledged_count = cursor.fetchone()['count']
+
+    # Count how many are currently Active (emails sent, waiting for reply)
+    cursor.execute("SELECT COUNT(*) as count FROM examiners WHERE student_id = %s AND is_indian = %s AND status = 'active'", (sid, is_indian))
+    active_count = cursor.fetchone()['count']
+
+    # Logic: If we still need more acknowledgments AND we don't have anyone currently 'active', wake up the next backup.
+    if acknowledged_count < required_count and active_count == 0:
+        cursor.execute("""
+            SELECT id, name, email, acknowledgment_token FROM examiners
+            WHERE student_id = %s AND is_indian = %s AND status = 'pending'
+            ORDER BY priority ASC LIMIT 1
+        """, (sid, is_indian))
+        next_ex = cursor.fetchone()
+        
+        if next_ex:
+            cursor.execute("SELECT * FROM outlook_accounts WHERE is_active = TRUE LIMIT 1")
+            acc = cursor.fetchone()
+            
+            if acc:
+                ack_url = f"{os.getenv('APP_URL')}/api/public/acknowledge/{next_ex['acknowledgment_token']}"
+                cursor.execute("SELECT name FROM students WHERE id = %s", (sid,))
+                s_name = cursor.fetchone()['name']
+                
+                subject, body = generate_reminder_email(next_ex['name'], s_name, ack_url, 1)
+                
+                if send_email(next_ex['email'], subject, body, acc):
+                    cursor.execute("""
+                        UPDATE examiners 
+                        SET status = 'active', sent_count = 1, last_sent_at = %s, outlook_account_id = %s 
+                        WHERE id = %s
+                    """, (datetime.now(), acc['id'], next_ex['id']))
+                    
+                    cursor.execute(
+                        "INSERT INTO audit_logs (examiner_id, action, details) VALUES (%s, %s, %s)",
+                        (next_ex['id'], 'backup_activated', f"Automatically activated and sent first email using {acc['email']}")
+                    )
+                    
+                    cursor.execute("""
+                        INSERT INTO notifications (type, student_name, examiner_name, message)
+                        VALUES (%s, %s, %s, %s)
+                    """, ('backup_activated', s_name, next_ex['name'], f"New examiner {next_ex['name']} is now active for {s_name}."))
+                    
+                    print(f"DEBUG: Automated rotation: Activated backup {next_ex['email']} for student {s_name}")
+                    return True
+    return False

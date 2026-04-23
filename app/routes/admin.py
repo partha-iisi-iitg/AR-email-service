@@ -53,7 +53,12 @@ async def get_students():
     students = cursor.fetchall()
     
     for student in students:
-        cursor.execute("SELECT * FROM examiners WHERE student_id = %s", (student['id'],))
+        cursor.execute("""
+            SELECT e.*, o.email as account_email 
+            FROM examiners e 
+            LEFT JOIN outlook_accounts o ON e.outlook_account_id = o.id 
+            WHERE e.student_id = %s
+        """, (student['id'],))
         student['examiners'] = cursor.fetchall()
         
     cursor.close()
@@ -101,14 +106,15 @@ async def trigger_first_email(examiner_id: int, account_id: int):
             raise HTTPException(status_code=404, detail="Examiner or Account not found")
         
         ack_url = f"{os.getenv('APP_URL')}/api/public/acknowledge/{ex['acknowledgment_token']}"
-        subject, body = generate_reminder_email(ex['name'], ex['student_name'], ack_url, 1)
+        attempt = ex['sent_count'] + 1
+        subject, body = generate_reminder_email(ex['name'], ex['student_name'], ack_url, attempt)
         
         success = send_email(ex['email'], subject, body, acc)
         
         if success:
             cursor.execute("""
                 UPDATE examiners 
-                SET status = 'active', sent_count = 1, last_sent_at = %s, outlook_account_id = %s 
+                SET status = 'active', sent_count = sent_count + 1, last_sent_at = %s, outlook_account_id = %s 
                 WHERE id = %s
             """, (datetime.now(), account_id, examiner_id))
             
@@ -204,5 +210,31 @@ async def get_stats():
     conn.close()
     return {
         "total_students": total_students,
-        "examiner_status": examiner_stats
+        "examiner_status": examiner_stats,
+        "requirements": {
+            "indian": int(os.getenv("REQUIRED_INDIAN_EXAMINERS", 1)),
+            "foreign": int(os.getenv("REQUIRED_FOREIGN_EXAMINERS", 1))
+        }
     }
+
+@router.get("/notifications")
+async def get_notifications(archived: str = "false"):
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    is_archived = archived.lower() == "true"
+    status_filter = "TRUE" if is_archived else "FALSE"
+    cursor.execute(f"SELECT * FROM notifications WHERE is_read = {status_filter} ORDER BY created_at DESC LIMIT 50")
+    notes = cursor.fetchall()
+    cursor.close()
+    conn.close()
+    return notes
+
+@router.post("/notifications/{id}/read")
+async def mark_notification_read(id: int):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("UPDATE notifications SET is_read = TRUE WHERE id = %s", (id,))
+    conn.commit()
+    cursor.close()
+    conn.close()
+    return {"status": "success"}
