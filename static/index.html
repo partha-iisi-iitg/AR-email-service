@@ -42,6 +42,18 @@
                 </div>
             </div>
 
+            <div class="view-toggle" style="margin-bottom: 2rem;">
+                <button id="tab-all" class="toggle-btn active" onclick="setDashboardTab('all')">
+                    <i class="fas fa-layer-group"></i> All Processes
+                </button>
+                <button id="tab-pending" class="toggle-btn" onclick="setDashboardTab('pending')">
+                    <i class="fas fa-clock"></i> Pending <span class="tab-count" id="count-pending">0</span>
+                </button>
+                <button id="tab-completed" class="toggle-btn" onclick="setDashboardTab('completed')">
+                    <i class="fas fa-check-double"></i> Completed <span class="tab-count" id="count-completed">0</span>
+                </button>
+            </div>
+
             <div class="card">
                 <div class="table-header">
                     <h3>Student Process Tracking</h3>

@@ -6,6 +6,92 @@ let pageSize = 10;
 let systemRequirements = { indian: 1, foreign: 1 };
 let sortColumn = 'name';
 let sortOrder = 'asc';
+let currentDashboardTab = 'all';
+
+function setDashboardTab(tab) {
+    currentDashboardTab = tab;
+    
+    // Update active UI
+    document.querySelectorAll('.view-toggle .toggle-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.id === `tab-${tab}`);
+    });
+    
+    applyFilters();
+}
+
+function applyFilters() {
+    const searchInput = document.getElementById('studentSearch');
+    const term = searchInput ? searchInput.value.toLowerCase() : '';
+    
+    filteredStudents = allStudents.filter(s => {
+        // Search filter
+        const matchesSearch = s.name.toLowerCase().includes(term) || 
+                             s.roll_no.toLowerCase().includes(term) ||
+                             s.department.toLowerCase().includes(term);
+        
+        if (!matchesSearch) return false;
+
+        // Tab filter
+        const indianAcks = s.examiners.filter(ex => ex.is_indian && ex.status === 'acknowledged').length;
+        const foreignAcks = s.examiners.filter(ex => !ex.is_indian && ex.status === 'acknowledged').length;
+        const isComplete = (indianAcks >= systemRequirements.indian) && (foreignAcks >= systemRequirements.foreign);
+
+        if (currentDashboardTab === 'pending') return !isComplete;
+        if (currentDashboardTab === 'completed') return isComplete;
+        return true;
+    });
+
+    // Re-run sorting on the filtered set
+    const column = sortColumn;
+    const order = sortOrder;
+    filteredStudents.sort((a, b) => {
+        let valA = a[column];
+        let valB = b[column];
+        if (column === 'indian' || column === 'foreign') {
+            valA = a.examiners.filter(ex => (column === 'indian' ? ex.is_indian : !ex.is_indian) && ex.status === 'acknowledged').length;
+            valB = b.examiners.filter(ex => (column === 'indian' ? ex.is_indian : !ex.is_indian) && ex.status === 'acknowledged').length;
+        }
+        if (valA < valB) return order === 'asc' ? -1 : 1;
+        if (valA > valB) return order === 'asc' ? 1 : -1;
+        return 0;
+    });
+
+    updateDashboardStats();
+    currentPage = 1;
+    renderTablePage();
+}
+
+async function updateDashboardStats() {
+    // This fills the stats cards (Total, Active, Confirmed) BASED on the filtered set
+    const totalEl = document.getElementById('statTotalStudents');
+    const activeEl = document.getElementById('statActive');
+    const ackEl = document.getElementById('statAcknowledged');
+
+    if (totalEl) totalEl.innerText = filteredStudents.length;
+    
+    let totalActiveReminders = 0;
+    let totalConfirmed = 0;
+    
+    filteredStudents.forEach(s => {
+        totalActiveReminders += s.examiners.filter(ex => ex.status === 'active').length;
+        totalConfirmed += s.examiners.filter(ex => ex.status === 'acknowledged').length;
+    });
+
+    if (activeEl) activeEl.innerText = totalActiveReminders;
+    if (ackEl) ackEl.innerText = totalConfirmed;
+    
+    // Also update tab badges (mini counts)
+    const pendingCount = allStudents.filter(s => {
+        const iA = s.examiners.filter(ex => ex.is_indian && ex.status === 'acknowledged').length;
+        const fA = s.examiners.filter(ex => !ex.is_indian && ex.status === 'acknowledged').length;
+        return !((iA >= systemRequirements.indian) && (fA >= systemRequirements.foreign));
+    }).length;
+    
+    const completedCount = allStudents.length - pendingCount;
+    
+    if (document.getElementById('count-pending')) document.getElementById('count-pending').innerText = pendingCount;
+    if (document.getElementById('count-completed')) document.getElementById('count-completed').innerText = completedCount;
+}
 
 function sortData(column) {
     if (sortColumn === column) {
@@ -60,15 +146,8 @@ document.addEventListener('DOMContentLoaded', () => {
         // Add search listener
         const searchInput = document.getElementById('studentSearch');
         if (searchInput) {
-            searchInput.addEventListener('input', (e) => {
-                const term = e.target.value.toLowerCase();
-                filteredStudents = allStudents.filter(s => 
-                    s.name.toLowerCase().includes(term) || 
-                    s.roll_no.toLowerCase().includes(term) ||
-                    s.department.toLowerCase().includes(term)
-                );
-                currentPage = 1;
-                renderTablePage();
+            searchInput.addEventListener('input', () => {
+                applyFilters();
             });
         }
     }
@@ -186,9 +265,7 @@ async function loadStudents() {
     try {
         const res = await fetch(`${API_BASE}/students`);
         allStudents = await res.json();
-        filteredStudents = [...allStudents];
-        currentPage = 1;
-        renderTablePage();
+        applyFilters();
     } catch (e) {
         console.error("Failed to load students", e);
     }

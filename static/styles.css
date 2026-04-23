@@ -200,6 +200,62 @@ tbody tr:hover { background-color: rgba(255,255,255,0.02); }
     border-left: 4px solid var(--success);
 }
 
+.view-toggle {
+    display: flex;
+    background: rgba(255,255,255,0.03);
+    padding: 0.4rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--border);
+    width: fit-content;
+    gap: 0.5rem;
+}
+
+.toggle-btn {
+    padding: 0.6rem 1.25rem;
+    border-radius: 0.5rem;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.toggle-btn:hover {
+    color: var(--text-main);
+    background: rgba(255,255,255,0.05);
+}
+
+/* Base Active State */
+.toggle-btn.active {
+    background: var(--primary);
+    color: white;
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+}
+
+/* Action Specific Active States */
+#tab-pending.active {
+    background: var(--warning);
+    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+}
+
+#tab-completed.active {
+    background: var(--success);
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+
+.tab-count {
+    background: rgba(0,0,0,0.15);
+    padding: 0.1rem 0.5rem;
+    border-radius: 6px;
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+
 /* Buttons */
 .btn {
     display: inline-flex;
@@ -351,6 +407,15 @@ input:focus {
 .sort-icon.active {
     color: var(--accent);
 }
-th:hover .sort-icon {
-    color: white;
+.tab-count {
+    background: rgba(255,255,255,0.1);
+    padding: 0.1rem 0.6rem;
+    border-radius: 99px;
+    font-size: 0.75rem;
+    margin-left: 0.5rem;
+    opacity: 0.8;
+}
+.active .tab-count {
+    background: rgba(255,255,255,0.2);
+    opacity: 1;
 }
