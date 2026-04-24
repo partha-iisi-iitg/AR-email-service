@@ -62,24 +62,26 @@ def check_reminders():
                      pass
         
         # 2. Handle 'Skipped' logic
-        # If interval_days is 0, we use a very small buffer to avoid microsecond racing in the same run
-        buffer_ago = datetime.now() - timedelta(seconds=1) if interval_days == 0 else interval_ago
+        if interval_days == 0:
+            # For immediate mode, we just need to hit the max reminders
+            cursor.execute("SELECT id, name, student_id FROM examiners WHERE status = 'active' AND sent_count >= %s", (max_reminders,))
+        else:
+            cursor.execute("SELECT id, name, student_id FROM examiners WHERE status = 'active' AND sent_count >= %s AND last_sent_at <= %s", (max_reminders, interval_ago))
         
-        cursor.execute("SELECT id, name, student_id FROM examiners WHERE status = 'active' AND sent_count >= %s AND last_sent_at <= %s", (max_reminders, buffer_ago))
         skipping = cursor.fetchall()
         for s in skipping:
             cursor.execute("SELECT name FROM students WHERE id = %s", (s['student_id'],))
-            s_name = cursor.fetchone()['name']
+            s_res = cursor.fetchone()
+            s_name = s_res['name'] if s_res else "Unknown"
             cursor.execute("""
                 INSERT INTO notifications (type, student_name, examiner_name, message)
                 VALUES (%s, %s, %s, %s)
             """, ('skipped', s_name, s['name'], f"Prof. {s['name']} has reached max reminders for {s_name}."))
 
-        cursor.execute("""
-            UPDATE examiners e
-            SET status = 'skipped'
-            WHERE status = 'active' AND sent_count >= %s AND last_sent_at <= %s
-        """, (max_reminders, buffer_ago))
+        if interval_days == 0:
+            cursor.execute("UPDATE examiners SET status = 'skipped' WHERE status = 'active' AND sent_count >= %s", (max_reminders,))
+        else:
+            cursor.execute("UPDATE examiners SET status = 'skipped' WHERE status = 'active' AND sent_count >= %s AND last_sent_at <= %s", (max_reminders, interval_ago))
         
         # 3. Handle rotation
         cursor.execute("SELECT id FROM students")
