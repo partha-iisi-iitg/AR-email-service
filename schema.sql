@@ -24,6 +24,9 @@ CREATE TABLE IF NOT EXISTS students (
     journal_submitted INT DEFAULT 0,
     patents_filed INT DEFAULT 0,
     patents_granted INT DEFAULT 0,
+    thesis_file VARCHAR(255),
+    synopsis_file VARCHAR(255),
+    plagiarism_file VARCHAR(255),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

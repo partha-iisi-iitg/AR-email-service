@@ -1,10 +1,12 @@
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Body
 from app.database import get_db_connection
 from app.services.excel_service import process_examiner_excel
 from app.services.email_service import send_email, generate_reminder_email
 import uuid
 import os
+import shutil
 from datetime import datetime
+import json
 
 router = APIRouter()
 
@@ -253,13 +255,54 @@ async def add_student_manual(data: dict):
             )
         
         conn.commit()
-        return {"status": "success"}
+        return {"status": "success", "roll_no": data['student_id']}
     except Exception as e:
         conn.rollback()
         raise HTTPException(status_code=500, detail=str(e))
     finally:
         cursor.close()
         conn.close()
+
+@router.post("/students/{roll_no}/upload-docs")
+async def upload_student_docs(
+    roll_no: str,
+    thesis: UploadFile = File(None),
+    synopsis: UploadFile = File(None),
+    plagiarism: UploadFile = File(None)
+):
+    upload_dir = os.path.join("uploads", roll_no)
+    os.makedirs(upload_dir, exist_ok=True)
+    
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    
+    file_paths = {}
+    
+    try:
+        for file_key, file_obj in [("thesis_file", thesis), ("synopsis_file", synopsis), ("plagiarism_file", plagiarism)]:
+            if file_obj:
+                # Sanitize filename or just use fixed names
+                file_ext = os.path.splitext(file_obj.filename)[1]
+                save_name = f"{file_key.replace('_file', '')}{file_ext}"
+                file_path = os.path.join(upload_dir, save_name)
+                
+                with open(file_path, "wb") as buffer:
+                    shutil.copyfileobj(file_obj.file, buffer)
+                
+                # Use forward slashes for URLs/database consistency if needed, but here we use OS paths
+                file_paths[file_key] = file_path
+                
+                cursor.execute(f"UPDATE students SET {file_key} = %s WHERE roll_no = %s", (file_path, roll_no))
+        
+        conn.commit()
+        return {"status": "success", "paths": file_paths}
+    except Exception as e:
+        conn.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cursor.close()
+        conn.close()
+
 
 @router.get("/stats")
 async def get_stats():
