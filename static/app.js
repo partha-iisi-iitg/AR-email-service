@@ -713,10 +713,7 @@ async function loadStudentsForManagement() {
 
         tbody.innerHTML = '';
         students.forEach(s => {
-            const hasThesis = !!s.thesis_file;
-            const hasSynopsis = !!s.synopsis_file;
-            const hasPlagiarism = !!s.plagiarism_file;
-
+            studentsData[s.id] = s;
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td style="font-weight:600; color:var(--text-muted)">${s.roll_no}</td>
@@ -724,7 +721,7 @@ async function loadStudentsForManagement() {
                 <td>${s.department}</td>
                 <td>
                     <button class="btn" style="background: rgba(245, 158, 11, 0.1); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.2); margin-right: 0.75rem;" 
-                            onclick="openEditStudentModal(${s.id}, '${s.roll_no}', '${s.name.replace(/'/g, "\\'")}', '${s.department.replace(/'/g, "\\'")}', '${s.thesis_submission_date || ''}', '${s.synopsis_seminar_date || ''}', ${s.conf_refereed_published}, ${s.journal_refereed_published}, ${s.conf_submitted}, ${s.journal_submitted}, ${s.patents_filed}, ${s.patents_granted}, ${hasThesis}, ${hasSynopsis}, ${hasPlagiarism})">
+                            onclick="openEditStudentModal(${s.id})">
                         <i class="fas fa-edit"></i> Edit
                     </button>
                     <button class="btn" style="background: rgba(239, 68, 68, 0.1); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.2);" 
@@ -741,22 +738,29 @@ async function loadStudentsForManagement() {
 }
 
 let activeEditStudentId = null;
+let studentsData = {};
 
-function openEditStudentModal(id, roll, name, dept, thesisDate, synopsisDate, confRef, jourRef, confSub, jourSub, patentsFiled, patentsGranted, hasThesis, hasSynopsis, hasPlagiarism) {
+function openEditStudentModal(id) {
+    const s = studentsData[id];
+    if (!s) return;
+
     activeEditStudentId = id;
-    document.getElementById('editRoll').value = roll;
-    document.getElementById('editName').value = name;
-    document.getElementById('editDept').value = dept;
-    document.getElementById('editThesisDate').value = thesisDate || '';
-    document.getElementById('editSynopsisDate').value = synopsisDate || '';
-    document.getElementById('editConfRef').value = confRef || 0;
-    document.getElementById('editJourRef').value = jourRef || 0;
-    document.getElementById('editConfSub').value = confSub || 0;
-    document.getElementById('editJourSub').value = jourSub || 0;
-    document.getElementById('editPatentsFiled').value = patentsFiled || 0;
-    document.getElementById('editPatentsGranted').value = patentsGranted || 0;
+    document.getElementById('editRoll').value = s.roll_no;
+    document.getElementById('editName').value = s.name;
+    document.getElementById('editDept').value = s.department;
+    document.getElementById('editThesisDate').value = s.thesis_submission_date || '';
+    document.getElementById('editSynopsisDate').value = s.synopsis_seminar_date || '';
+    document.getElementById('editConfRef').value = s.conf_refereed_published || 0;
+    document.getElementById('editJourRef').value = s.journal_refereed_published || 0;
+    document.getElementById('editConfSub').value = s.conf_submitted || 0;
+    document.getElementById('editJourSub').value = s.journal_submitted || 0;
+    document.getElementById('editPatentsFiled').value = s.patents_filed || 0;
+    document.getElementById('editPatentsGranted').value = s.patents_granted || 0;
     
     // Set file status
+    const hasThesis = !!s.thesis_file;
+    const hasSynopsis = !!s.synopsis_file;
+    const hasPlagiarism = !!s.plagiarism_file;
     document.getElementById('thesisFileStatus').innerText = hasThesis ? "✓ Uploaded" : "";
     document.getElementById('synopsisFileStatus').innerText = hasSynopsis ? "✓ Uploaded" : "";
     document.getElementById('plagiarismFileStatus').innerText = hasPlagiarism ? "✓ Uploaded" : "";
@@ -765,7 +769,38 @@ function openEditStudentModal(id, roll, name, dept, thesisDate, synopsisDate, co
     document.getElementById('editThesisFile').value = '';
     document.getElementById('editSynopsisFile').value = '';
     document.getElementById('editPlagiarismFile').value = '';
+
+    // Populate Existing Examiners
+    const indianContainer = document.getElementById('existingIndianList');
+    const foreignContainer = document.getElementById('existingForeignList');
+    indianContainer.innerHTML = '';
+    foreignContainer.innerHTML = '';
+
+    const examiners = s.examiners || [];
+    examiners.forEach(ex => {
+        const div = document.createElement('div');
+        div.style = "display:flex; justify-content:space-between; padding:0.5rem; background:rgba(255,255,255,0.03); border-radius:4px; margin-bottom:0.4rem; font-size:0.85rem";
+        
+        let statusBadge = `<span style="color:var(--text-muted); font-size:0.75rem">${ex.status}</span>`;
+        if (ex.status === 'accepted') statusBadge = `<span style="color:var(--success); font-size:0.75rem"><i class="fas fa-check-circle"></i> Accepted</span>`;
+        if (ex.status === 'rejected') statusBadge = `<span style="color:var(--error); font-size:0.75rem"><i class="fas fa-times-circle"></i> Rejected</span>`;
+        
+        div.innerHTML = `
+            <span>${ex.name} <br/> <small style="color:var(--text-muted)">${ex.email}</small></span>
+            <div style="text-align:right">${statusBadge}</div>
+        `;
+
+        if (ex.is_indian) indianContainer.appendChild(div);
+        else foreignContainer.appendChild(div);
+    });
+
+    if (indianContainer.innerHTML === '') indianContainer.innerHTML = '<p style="font-size:0.8rem; color:var(--text-muted)">No Indian examiners yet.</p>';
+    if (foreignContainer.innerHTML === '') foreignContainer.innerHTML = '<p style="font-size:0.8rem; color:var(--text-muted)">No Foreign examiners yet.</p>';
     
+    // Clear the "Add More" lists
+    document.getElementById('editIndianList').innerHTML = '';
+    document.getElementById('editForeignList').innerHTML = '';
+
     showModal('editStudentModal');
 }
 
@@ -782,6 +817,20 @@ async function updateStudent() {
     const patentsFiled = parseInt(document.getElementById('editPatentsFiled').value) || 0;
     const patentsGranted = parseInt(document.getElementById('editPatentsGranted').value) || 0;
 
+    const new_examiners = [];
+    document.querySelectorAll('.new-indian-email').forEach((el, i) => {
+        if (el.value) {
+            const name = document.querySelectorAll('.new-indian-name')[i].value || `Indian Examiner ${i+1}`;
+            new_examiners.push({ name, email: el.value, country: 'India', is_indian: true, priority: 99 });
+        }
+    });
+    document.querySelectorAll('.new-foreign-email').forEach((el, i) => {
+        if (el.value) {
+            const name = document.querySelectorAll('.new-foreign-name')[i].value || `Foreign Examiner ${i+1}`;
+            new_examiners.push({ name, email: el.value, country: 'Other', is_indian: false, priority: 99 });
+        }
+    });
+
     try {
         const res = await fetch(`${API_BASE}/students/${activeEditStudentId}`, {
             method: 'PUT',
@@ -797,7 +846,8 @@ async function updateStudent() {
                 conf_submitted: confSub,
                 journal_submitted: jourSub,
                 patents_filed: patentsFiled,
-                patents_granted: patentsGranted
+                patents_granted: patentsGranted,
+                new_examiners: new_examiners
             })
         });
 
@@ -843,6 +893,25 @@ async function deleteStudent(id) {
         alert("Failed to delete student. Ensure the backend server was restarted to apply new changes.");
         console.error(e);
     }
+}
+
+function addExaminerRow(containerId, nameClass, emailClass) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    
+    const div = document.createElement('div');
+    div.className = 'grid-2';
+    div.style.marginBottom = '0.75rem';
+    div.innerHTML = `
+        <input type="text" placeholder="Full Name" class="${nameClass}" style="padding:0.6rem">
+        <div style="display:flex; gap:0.5rem">
+            <input type="email" placeholder="Email Address" class="${emailClass}" style="padding:0.6rem; flex:1">
+            <button class="btn" style="padding:0.5rem; background:rgba(255,0,0,0.1); color:var(--error); border:none" onclick="this.parentElement.parentElement.remove()">
+                <i class="fas fa-trash"></i>
+            </button>
+        </div>
+    `;
+    container.appendChild(div);
 }
 
 function injectGlobalModals() {
@@ -962,47 +1031,29 @@ function injectGlobalModals() {
                         <div class="modal-section" style="flex:1">
                             <h4 style="color:var(--success); margin-bottom:1rem"><i class="fas fa-flag"></i> Proposed Indian Examiners</h4>
                             <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:1rem">Add up to 4 examiners from Indian institutions.</p>
-                            <div id="indianList" style="display:flex; flex-direction:column; gap:0.75rem">
-                                <div class="grid-2">
-                                    <input type="text" placeholder="Full Name" class="indian-name" style="padding:0.6rem">
-                                    <input type="email" placeholder="Email Address" class="indian-email" style="padding:0.6rem">
-                                </div>
-                                <div class="grid-2">
-                                    <input type="text" placeholder="Full Name" class="indian-name" style="padding:0.6rem">
-                                    <input type="email" placeholder="Email Address" class="indian-email" style="padding:0.6rem">
-                                </div>
-                                <div class="grid-2">
-                                    <input type="text" placeholder="Full Name" class="indian-name" style="padding:0.6rem">
-                                    <input type="email" placeholder="Email Address" class="indian-email" style="padding:0.6rem">
-                                </div>
+                            <div id="indianList" style="display:flex; flex-direction:column; gap:0.75rem; margin-bottom:1rem">
                                 <div class="grid-2">
                                     <input type="text" placeholder="Full Name" class="indian-name" style="padding:0.6rem">
                                     <input type="email" placeholder="Email Address" class="indian-email" style="padding:0.6rem">
                                 </div>
                             </div>
+                            <button class="btn" style="width:100%; background:rgba(16, 185, 129, 0.1); color:var(--success); border:1px dashed var(--success)" onclick="addExaminerRow('indianList', 'indian-name', 'indian-email')">
+                                <i class="fas fa-plus-circle"></i>&nbsp; Add Another Indian Examiner
+                            </button>
                         </div>
 
                         <div class="modal-section" style="flex:1">
                             <h4 style="color:var(--primary); margin-bottom:1rem"><i class="fas fa-globe"></i> Proposed Foreign Examiners</h4>
-                            <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:1rem">Add up to 4 examiners from international institutions.</p>
-                            <div id="foreignList" style="display:flex; flex-direction:column; gap:0.75rem">
-                                <div class="grid-2">
-                                    <input type="text" placeholder="Full Name" class="foreign-name" style="padding:0.6rem">
-                                    <input type="email" placeholder="Email Address" class="foreign-email" style="padding:0.6rem">
-                                </div>
-                                <div class="grid-2">
-                                    <input type="text" placeholder="Full Name" class="foreign-name" style="padding:0.6rem">
-                                    <input type="email" placeholder="Email Address" class="foreign-email" style="padding:0.6rem">
-                                </div>
-                                <div class="grid-2">
-                                    <input type="text" placeholder="Full Name" class="foreign-name" style="padding:0.6rem">
-                                    <input type="email" placeholder="Email Address" class="foreign-email" style="padding:0.6rem">
-                                </div>
+                            <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:1rem">Add examiners from international institutions.</p>
+                            <div id="foreignList" style="display:flex; flex-direction:column; gap:0.75rem; margin-bottom:1rem">
                                 <div class="grid-2">
                                     <input type="text" placeholder="Full Name" class="foreign-name" style="padding:0.6rem">
                                     <input type="email" placeholder="Email Address" class="foreign-email" style="padding:0.6rem">
                                 </div>
                             </div>
+                            <button class="btn" style="width:100%; background:rgba(79, 70, 229, 0.1); color:var(--primary); border:1px dashed var(--primary)" onclick="addExaminerRow('foreignList', 'foreign-name', 'foreign-email')">
+                                <i class="fas fa-plus-circle"></i>&nbsp; Add Another Foreign Examiner
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -1030,94 +1081,144 @@ function injectGlobalModals() {
 
         <!-- Edit Student Modal -->
         <div id="editStudentModal" class="modal-overlay" onclick="if(event.target === this) closeModal('editStudentModal')">
-            <div class="modal">
-                <div class="modal-header">
-                    <h3 style="margin: 0; font-size: 1.25rem;">Edit Student Details</h3>
+            <div class="modal" style="width: 1100px !important; max-width: 95vw; max-height: 90vh; overflow-y: auto;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2rem; border-bottom: 1px solid var(--border); padding-bottom: 1rem;">
+                    <h3 style="font-size:1.75rem"><i class="fas fa-user-edit" style="color:var(--warning)"></i>&nbsp; Edit Student Details</h3>
                     <button class="close-btn" onclick="closeModal('editStudentModal')">&times;</button>
                 </div>
-                <div class="modal-body" style="padding: 1.5rem 0;">
-                    <div class="form-group">
-                        <label>Roll Number</label>
-                        <input type="text" id="editRoll" placeholder="e.g. 21010101">
-                    </div>
-                    <div class="form-group">
-                        <label>Full Name</label>
-                        <input type="text" id="editName" placeholder="e.g. John Doe">
-                    </div>
-                    <div class="form-group">
-                        <label>Department</label>
-                        <input type="text" id="editDept" placeholder="e.g. CSE">
-                    </div>
-                    
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem;">
-                        <div class="form-group">
-                            <label>Date of Thesis Submission Form</label>
-                            <input type="date" id="editThesisDate">
+
+                <div style="display: grid; grid-template-columns: 450px 1fr; gap: 2.5rem;">
+                    <!-- Left: Details & Documents -->
+                    <div>
+                        <div class="modal-section">
+                            <h4 style="color:var(--text-main); margin-bottom:1.5rem"><i class="fas fa-id-card"></i> Core Information</h4>
+                            <div class="form-group">
+                                <label>Full Name</label>
+                                <input type="text" id="editName" placeholder="Full Name">
+                            </div>
+                            <div class="grid-2">
+                                <div class="form-group">
+                                    <label>Roll Number</label>
+                                    <input type="text" id="editRoll" placeholder="Roll Number">
+                                </div>
+                                <div class="form-group">
+                                    <label>Department</label>
+                                    <input type="text" id="editDept" placeholder="Department">
+                                </div>
+                            </div>
+                            <div class="grid-2" style="margin-top:0.5rem">
+                                <div class="form-group">
+                                    <label>Thesis Submission Date</label>
+                                    <input type="date" id="editThesisDate">
+                                </div>
+                                <div class="form-group">
+                                    <label>Synopsis Seminar Date</label>
+                                    <input type="date" id="editSynopsisDate">
+                                </div>
+                            </div>
                         </div>
-                        <div class="form-group">
-                            <label>Date of Synopsis Seminar</label>
-                            <input type="date" id="editSynopsisDate">
+
+                        <div class="modal-section" style="margin-top:1.5rem">
+                             <h4 style="color:var(--text-main); margin-bottom:1.5rem"><i class="fas fa-chart-bar"></i> Research Output</h4>
+                             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                                <div class="form-group">
+                                    <label style="font-size: 0.7rem;">Conf. (Pub)</label>
+                                    <input type="number" id="editConfRef" value="0">
+                                </div>
+                                <div class="form-group">
+                                    <label style="font-size: 0.7rem;">Journals (Pub)</label>
+                                    <input type="number" id="editJourRef" value="0">
+                                </div>
+                                <div class="form-group">
+                                    <label style="font-size: 0.7rem;">Conf. (Sub)</label>
+                                    <input type="number" id="editConfSub" value="0">
+                                </div>
+                                <div class="form-group">
+                                    <label style="font-size: 0.7rem;">Journals (Sub)</label>
+                                    <input type="number" id="editJourSub" value="0">
+                                </div>
+                                <div class="form-group">
+                                    <label style="font-size: 0.7rem;">Patents Filed</label>
+                                    <input type="number" id="editPatentsFiled" value="0">
+                                </div>
+                                <div class="form-group">
+                                    <label style="font-size: 0.7rem;">Patents Granted</label>
+                                    <input type="number" id="editPatentsGranted" value="0">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="modal-section" style="margin-top:1.5rem; background: rgba(139, 92, 246, 0.05);">
+                            <h4 style="color:var(--accent); margin-bottom:1.5rem"><i class="fas fa-file-pdf"></i> Attached Documents</h4>
+                            <div class="form-group">
+                                <label style="font-size: 0.7rem;">Thesis</label>
+                                <div style="display:flex; gap:0.5rem">
+                                    <input type="file" id="editThesisFile" accept=".pdf" style="flex:1">
+                                    <span id="thesisFileStatus" style="font-size:0.7rem; color:var(--success); align-self:center"></span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label style="font-size: 0.7rem;">Synopsis</label>
+                                <div style="display:flex; gap:0.5rem">
+                                    <input type="file" id="editSynopsisFile" accept=".pdf" style="flex:1">
+                                    <span id="synopsisFileStatus" style="font-size:0.7rem; color:var(--success); align-self:center"></span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label style="font-size: 0.7rem;">Plagiarism Report</label>
+                                <div style="display:flex; gap:0.5rem">
+                                    <input type="file" id="editPlagiarismFile" accept=".pdf" style="flex:1">
+                                    <span id="plagiarismFileStatus" style="font-size:0.7rem; color:var(--success); align-self:center"></span>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
-                    <div style="margin-top: 1rem">
-                        <label style="font-weight: 600; font-size: 0.85rem; margin-bottom: 0.5rem; display: block;">Publications & Patents</label>
-                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;">
-                            <div class="form-group">
-                                <label style="font-size: 0.75rem;">Refereed Conf. Published</label>
-                                <input type="number" id="editConfRef" value="0" min="0">
+                    <!-- Right: Add More Examiners -->
+                    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                        <div class="modal-section" style="flex:1; border-color: rgba(16, 185, 129, 0.2)">
+                            <h4 style="color:var(--success); margin-bottom:1rem"><i class="fas fa-flag"></i> Indian Examiners</h4>
+                            
+                            <!-- Existing List -->
+                            <div style="margin-bottom: 1.5rem;">
+                                <label style="font-size:0.7rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; display:block; margin-bottom:0.5rem">Existing Examiners</label>
+                                <div id="existingIndianList"></div>
                             </div>
-                            <div class="form-group">
-                                <label style="font-size: 0.75rem;">Refereed Journals Published</label>
-                                <input type="number" id="editJourRef" value="0" min="0">
-                            </div>
-                            <div class="form-group">
-                                <label style="font-size: 0.75rem;">Conf. Submitted</label>
-                                <input type="number" id="editConfSub" value="0" min="0">
-                            </div>
-                            <div class="form-group">
-                                <label style="font-size: 0.75rem;">Journals Submitted</label>
-                                <input type="number" id="editJourSub" value="0" min="0">
-                            </div>
-                            <div class="form-group">
-                                <label style="font-size: 0.75rem;">Patents Filed</label>
-                                <input type="number" id="editPatentsFiled" value="0" min="0">
-                            </div>
-                            <div class="form-group">
-                                <label style="font-size: 0.75rem;">Patents Granted</label>
-                                <input type="number" id="editPatentsGranted" value="0" min="0">
-                            </div>
-                        </div>
-                    </div>
 
-                    <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border)">
-                        <label style="font-weight: 600; font-size: 0.85rem; margin-bottom: 1rem; display: block;">Student Documents</label>
-                        <div class="form-group">
-                            <label style="font-size: 0.75rem;">Thesis File (PDF)</label>
-                            <div style="display:flex; gap:0.5rem">
-                                <input type="file" id="editThesisFile" accept=".pdf" style="flex:1">
-                                <span id="thesisFileStatus" style="font-size:0.7rem; color:var(--success); align-self:center"></span>
+                            <!-- Add New -->
+                            <label style="font-size:0.7rem; color:var(--success); text-transform:uppercase; letter-spacing:0.05em; display:block; margin-bottom:0.5rem">Add New</label>
+                            <div id="editIndianList" style="display:flex; flex-direction:column; gap:0.75rem; margin-bottom:1rem">
+                                <!-- Dynamic rows -->
                             </div>
+                            <button class="btn" style="width:100%; background:rgba(16, 185, 129, 0.1); color:var(--success); border:1px dashed var(--success)" onclick="addExaminerRow('editIndianList', 'new-indian-name', 'new-indian-email')">
+                                <i class="fas fa-plus"></i>&nbsp; Add New Indian Examiner
+                            </button>
                         </div>
-                        <div class="form-group" style="margin-top:0.5rem">
-                            <label style="font-size: 0.75rem;">Synopsis File (PDF)</label>
-                            <div style="display:flex; gap:0.5rem">
-                                <input type="file" id="editSynopsisFile" accept=".pdf" style="flex:1">
-                                <span id="synopsisFileStatus" style="font-size:0.7rem; color:var(--success); align-self:center"></span>
+
+                        <div class="modal-section" style="flex:1; border-color: rgba(79, 70, 229, 0.2)">
+                            <h4 style="color:var(--primary); margin-bottom:1rem"><i class="fas fa-globe"></i> Foreign Examiners</h4>
+                            
+                            <!-- Existing List -->
+                            <div style="margin-bottom: 1.5rem;">
+                                <label style="font-size:0.7rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; display:block; margin-bottom:0.5rem">Existing Examiners</label>
+                                <div id="existingForeignList"></div>
                             </div>
-                        </div>
-                        <div class="form-group" style="margin-top:0.5rem">
-                            <label style="font-size: 0.75rem;">Plagiarism Report (PDF)</label>
-                            <div style="display:flex; gap:0.5rem">
-                                <input type="file" id="editPlagiarismFile" accept=".pdf" style="flex:1">
-                                <span id="plagiarismFileStatus" style="font-size:0.7rem; color:var(--success); align-self:center"></span>
+
+                            <!-- Add New -->
+                            <label style="font-size:0.7rem; color:var(--primary); text-transform:uppercase; letter-spacing:0.05em; display:block; margin-bottom:0.5rem">Add New</label>
+                            <div id="editForeignList" style="display:flex; flex-direction:column; gap:0.75rem; margin-bottom:1rem">
+                                <!-- Dynamic rows -->
                             </div>
+                            <button class="btn" style="width:100%; background:rgba(79, 70, 229, 0.1); color:var(--primary); border:1px dashed var(--primary)" onclick="addExaminerRow('editForeignList', 'new-foreign-name', 'new-foreign-email')">
+                                <i class="fas fa-plus"></i>&nbsp; Add New Foreign Examiner
+                            </button>
                         </div>
                     </div>
                 </div>
-                <div style="margin-top: 1rem; display: flex; gap: 1rem;">
-                    <button class="btn btn-primary" style="flex:1; padding: 0.75rem" onclick="updateStudent()">Save Changes</button>
-                    <button class="btn" style="flex:1; background:rgba(255,255,255,0.05); padding: 0.75rem" onclick="closeModal('editStudentModal')">Cancel</button>
+
+                <div style="margin-top:2.5rem; display:flex; gap:1.5rem; justify-content:flex-end; border-top: 1px solid var(--border); padding-top: 1.5rem;">
+                    <button class="btn" style="background:rgba(255,255,255,0.05); padding: 0.75rem 2rem" onclick="closeModal('editStudentModal')">Cancel</button>
+                    <button class="btn btn-primary" style="padding:0.75rem 3rem; font-weight:700" onclick="updateStudent()">Update Info & Add Examiners</button>
                 </div>
             </div>
         </div>

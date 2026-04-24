@@ -119,6 +119,18 @@ async def update_student(student_id: int, data: dict):
               data.get('patents_filed', 0), data.get('patents_granted', 0),
               student_id))
         conn.commit()
+
+        # Add new examiners if provided
+        if 'new_examiners' in data:
+            for ex in data['new_examiners']:
+                token = str(uuid.uuid4())
+                cursor.execute(
+                    """INSERT INTO examiners (student_id, name, email, country, is_indian, priority, acknowledgment_token) 
+                       VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                    (student_id, ex['name'], ex['email'], ex['country'], ex['is_indian'], ex['priority'], token)
+                )
+            conn.commit()
+
         return {"status": "success"}
     except Exception as e:
         conn.rollback()
