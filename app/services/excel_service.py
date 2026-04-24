@@ -23,6 +23,8 @@ def process_examiner_excel(file_content, filename="file.xlsx"):
             "name": row.get('student_name', 'Unknown'),
             "roll_no": str(sid),
             "department": row.get('department', 'N/A'),
+            "supervisor_name": row.get('supervisor_name', ''),
+            "thesis_title": row.get('thesis_title', ''),
             "thesis_submission_date": row.get('thesis_submission_date'),
             "synopsis_seminar_date": row.get('synopsis_seminar_date'),
             "conf_refereed_published": row.get('conf_refereed_published', 0),
