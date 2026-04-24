@@ -1012,126 +1012,174 @@ async function viewReport(examinerId) {
 }
 
 function printReport() {
-    const content = document.getElementById('reportContent').innerHTML;
-    const printWindow = window.open('', '_blank', 'width=900,height=1000');
-
-    // Get candidate info for header
+    const printWindow = window.open('', '_blank', 'width=960,height=1100');
     const studentName = document.getElementById('modalStudentName').innerText;
 
     printWindow.document.write(`
+        <!DOCTYPE html>
         <html>
         <head>
+            <meta charset="UTF-8">
             <title>Thesis Evaluation Report - ${studentName}</title>
             <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
             <style>
-                body { font-family: 'Noto Sans', sans-serif; padding: 40px; color: #1e293b; line-height: 1.6; }
-                .header { text-align: center; border-bottom: 2px solid #4f46e5; padding-bottom: 20px; margin-bottom: 30px; }
-                .official-title { font-size: 24px; font-weight: 800; color: #1e3a8a; text-transform: uppercase; margin: 0; }
-                .sub-title { font-size: 14px; color: #64748b; margin-top: 5px; }
-                .candidate-box { background: #f8fafc; padding: 25px; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 30px; }
-                .meta-row { display: grid; grid-template-columns: 180px 1fr; gap: 5px; margin-bottom: 8px; border-bottom: 1px solid #f1f5f9; padding-bottom: 5px; }
-                .meta-label { font-weight: 700; color: #475569; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; }
-                .meta-value { font-weight: 600; color: #1e293b; font-size: 14px; }
-                .section { margin-bottom: 30px; }
-                .section-title { font-size: 12px; font-weight: 700; color: #4f46e5; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; margin-bottom: 15px; }
-                .content-box { font-size: 15px; color: #334155; }
-                .recommendation-row { display: flex; gap: 10px; margin-bottom: 10px; align-items: flex-start; }
-                .checkbox { width: 18px; height: 18px; border: 2px solid #94a3b8; display: flex; align-items: center; justify-content: center; font-size: 14px; margin-top: 2px; }
-                .checkbox.checked { border-color: #059669; color: #059669; }
-                .print-controls { position: fixed; top: 20px; right: 20px; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); border: 1px solid #e2e8f0; display: flex; gap: 10px; align-items: center; z-index: 1000; }
-                .btn-print { background: #4f46e5; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+                * { box-sizing: border-box; margin: 0; padding: 0; }
+
+                /* Screen: grey canvas with centred A4 paper card */
+                body {
+                    background: #64748b;
+                    font-family: 'Noto Sans', Arial, sans-serif;
+                    color: #1e293b;
+                    min-height: 100vh;
+                    padding-top: 70px; /* room for fixed toolbar */
+                }
+
+                /* Fixed toolbar */
+                .toolbar {
+                    position: fixed;
+                    top: 0; left: 0; right: 0;
+                    height: 56px;
+                    background: #1e293b;
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    padding: 0 24px;
+                    z-index: 1000;
+                    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+                }
+                .toolbar-title {
+                    color: #94a3b8;
+                    font-size: 13px;
+                    font-weight: 600;
+                }
+                .btn-print {
+                    background: #4f46e5;
+                    color: white;
+                    border: none;
+                    padding: 8px 20px;
+                    border-radius: 6px;
+                    font-size: 13px;
+                    font-weight: 600;
+                    cursor: pointer;
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    font-family: inherit;
+                }
                 .btn-print:hover { background: #4338ca; }
+
+                /* A4 paper card */
+                .page {
+                    background: #ffffff;
+                    width: 210mm;
+                    min-height: 297mm;
+                    margin: 24px auto 48px auto;
+                    padding: 2cm;
+                    box-shadow: 0 4px 24px rgba(0,0,0,0.35);
+                    line-height: 1.6;
+                    font-size: 13px;
+                }
+
+                /* Content styles */
+                .doc-header { text-align: center; border-bottom: 2px solid #4f46e5; padding-bottom: 16px; margin-bottom: 24px; }
+                .doc-header img { width: 100%; max-height: 110px; object-fit: contain; }
+                .sub-title { font-size: 11px; color: #64748b; margin-top: 8px; border-top: 1px solid #e2e8f0; padding-top: 8px; }
+                .candidate-box { background: #f8fafc; padding: 20px; border: 1px solid #e2e8f0; margin-bottom: 24px; }
+                .meta-row { display: grid; grid-template-columns: 155px 1fr; gap: 4px; margin-bottom: 8px; border-bottom: 1px solid #f1f5f9; padding-bottom: 6px; align-items: start; }
+                .meta-label { font-weight: 700; color: #475569; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.5px; padding-top: 2px; }
+                .meta-value { font-weight: 600; color: #1e293b; font-size: 13px; line-height: 1.5; }
+                .section { margin-bottom: 22px; }
+                .section-title { font-size: 10px; font-weight: 700; color: #4f46e5; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 12px; }
+                .content-box { font-size: 13px; color: #334155; white-space: pre-wrap; }
+                .recommendation-row { display: flex; gap: 10px; margin-bottom: 10px; align-items: flex-start; }
+                .checkbox { width: 15px; height: 15px; border: 2px solid #94a3b8; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; flex-shrink: 0; margin-top: 2px; }
+                .checkbox.checked { border-color: #059669; color: #059669; }
+                .doc-footer { margin-top: 32px; border-top: 1px solid #e2e8f0; padding-top: 14px; font-size: 11px; color: #64748b; }
+
+                /* Print: hide toolbar, reset background, use A4 margins */
                 @media print {
                     @page { size: A4; margin: 2cm; }
-                    body { padding: 0; }
-                    .no-print { display: none; }
+                    body { background: none; padding-top: 0; }
+                    .toolbar { display: none; }
+                    .page { width: 100%; min-height: unset; margin: 0; padding: 0; box-shadow: none; }
                 }
             </style>
-            <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
         </head>
         <body>
-            <div class="no-print print-controls">
-                <span style="font-size: 13px; color: #64748b;">Report Preview Mode</span>
-                <button class="btn-print" onclick="window.print()">
-                    <i class="fas fa-print"></i> Print Document
-                </button>
+            <div class="toolbar">
+                <span class="toolbar-title">&#128196; Thesis Evaluation Report &mdash; ${studentName}</span>
+                <button class="btn-print" onclick="window.print()">&#128424; &nbsp;Print Report</button>
             </div>
 
-            <div class="header">
-                <img src="/img/acadres_header.jpg" style="width: 100%; max-height: 120px; object-fit: contain;">
-                <p class="sub-title" style="margin-top: 10px; border-top: 1px solid #e2e8f0; padding-top: 10px;">PhD Thesis Evaluation Report | Confidential</p>
-            </div>
-            
-            <div class="candidate-box">
-                <div class="meta-row">
-                    <div class="meta-label">Name of Examiner:</div>
-                    <div class="meta-value">${activeReportData.examiner_name}</div>
+            <div class="page">
+                <div class="doc-header">
+                    <img src="/img/acadres_header.jpg" alt="Institute Header">
+                    <p class="sub-title">PhD Thesis Evaluation Report &nbsp;|&nbsp; Confidential</p>
                 </div>
-                <div class="meta-row">
-                    <div class="meta-label">Name of Student:</div>
-                    <div class="meta-value">${activeReportData.student_name}</div>
-                </div>
-                <div class="meta-row">
-                    <div class="meta-label">Roll Number:</div>
-                    <div class="meta-value">${activeReportData.student_roll}</div>
-                </div>
-                <div class="meta-row">
-                    <div class="meta-label">Thesis Title:</div>
-                    <div class="meta-value" style="font-style: italic;">${activeReportData.thesis_title}</div>
-                </div>
-                <div class="meta-row">
-                    <div class="meta-label">Department:</div>
-                    <div class="meta-value">${activeReportData.department}</div>
-                </div>
-            </div>
 
-            <div class="section">
-                <div class="section-title">Overall Recommendation (Ticked as per Examiner response)</div>
-                ${[
-            "The thesis in its present form is commended for the award of the Ph.D. degree.",
-            "The thesis is commended for the award of the Ph.D. degree. Suggestions for improvement may be considered at the viva voce. Revised thesis need not be sent to me.",
-            "The thesis should be revised. I would like to see the revised thesis before I give further recommendations.",
-            "The thesis is not acceptable for the award of the Ph.D. degree."
-        ].map((opt, i) => `
-                    <div class="recommendation-row">
-                        <div class="checkbox ${activeReportData.recommendation === (i + 1) ? 'checked' : ''}">
-                            ${activeReportData.recommendation === (i + 1) ? '✓' : ''}
-                        </div>
-                        <div style="flex: 1; font-size: 14px; ${activeReportData.recommendation === (i + 1) ? 'font-weight: 700;' : ''}">${opt}</div>
+                <div class="candidate-box">
+                    <div class="meta-row">
+                        <div class="meta-label">Name of Examiner:</div>
+                        <div class="meta-value">${activeReportData.examiner_name}</div>
                     </div>
-                `).join('')}
-            </div>
-
-            <div class="section">
-                <div class="section-title">Best PhD Thesis Nomination</div>
-                <div style="display:flex; gap:40px; margin-bottom: 5px;">
-                    <div class="recommendation-row">
-                        <div class="checkbox ${activeReportData.is_best_thesis_nominated ? 'checked' : ''}">
-                            ${activeReportData.is_best_thesis_nominated ? '✓' : ''}
-                        </div>
-                        <div style="font-size: 14px; ${activeReportData.is_best_thesis_nominated ? 'font-weight: 700;' : ''}">YES</div>
+                    <div class="meta-row">
+                        <div class="meta-label">Name of Student:</div>
+                        <div class="meta-value">${activeReportData.student_name}</div>
                     </div>
-                    <div class="recommendation-row">
-                        <div class="checkbox ${!activeReportData.is_best_thesis_nominated ? 'checked' : ''}">
-                            ${!activeReportData.is_best_thesis_nominated ? '✓' : ''}
-                        </div>
-                        <div style="font-size: 14px; ${!activeReportData.is_best_thesis_nominated ? 'font-weight: 700;' : ''}">NO</div>
+                    <div class="meta-row">
+                        <div class="meta-label">Roll Number:</div>
+                        <div class="meta-value">${activeReportData.student_roll}</div>
+                    </div>
+                    <div class="meta-row">
+                        <div class="meta-label">Thesis Title:</div>
+                        <div class="meta-value">${activeReportData.thesis_title}</div>
+                    </div>
+                    <div class="meta-row">
+                        <div class="meta-label">Department:</div>
+                        <div class="meta-value">${activeReportData.department}</div>
                     </div>
                 </div>
-                ${activeReportData.best_thesis_justification ? `<div style="margin-top: 10px; font-size: 14px; color: #475569; font-style: italic;">Justification: ${activeReportData.best_thesis_justification}</div>` : ''}
+
+                <div class="section">
+                    <div class="section-title">Overall Recommendation (Ticked as per Examiner response)</div>
+                    ${[
+                        "The thesis in its present form is commended for the award of the Ph.D. degree.",
+                        "The thesis is commended for the award of the Ph.D. degree. Suggestions for improvement may be considered at the viva voce. Revised thesis need not be sent to me.",
+                        "The thesis should be revised. I would like to see the revised thesis before I give further recommendations.",
+                        "The thesis is not acceptable for the award of the Ph.D. degree."
+                    ].map((opt, i) => `
+                        <div class="recommendation-row">
+                            <div class="checkbox ${activeReportData.recommendation === (i + 1) ? 'checked' : ''}">${activeReportData.recommendation === (i + 1) ? '&#10003;' : ''}</div>
+                            <div style="flex:1; font-size:13px; ${activeReportData.recommendation === (i + 1) ? 'font-weight:700;' : ''}">${opt}</div>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <div class="section">
+                    <div class="section-title">Best PhD Thesis Nomination</div>
+                    <div style="display:flex; gap:40px;">
+                        <div class="recommendation-row">
+                            <div class="checkbox ${activeReportData.is_best_thesis_nominated ? 'checked' : ''}">${activeReportData.is_best_thesis_nominated ? '&#10003;' : ''}</div>
+                            <div style="font-size:13px; ${activeReportData.is_best_thesis_nominated ? 'font-weight:700;' : ''}">YES</div>
+                        </div>
+                        <div class="recommendation-row">
+                            <div class="checkbox ${!activeReportData.is_best_thesis_nominated ? 'checked' : ''}">${!activeReportData.is_best_thesis_nominated ? '&#10003;' : ''}</div>
+                            <div style="font-size:13px; ${!activeReportData.is_best_thesis_nominated ? 'font-weight:700;' : ''}">NO</div>
+                        </div>
+                    </div>
+                    ${activeReportData.best_thesis_justification ? `<div style="margin-top:10px; font-size:12px; color:#475569;">Justification: ${activeReportData.best_thesis_justification}</div>` : ''}
+                </div>
+
+                <div class="section">
+                    <div class="section-title">Detailed Evaluation Report</div>
+                    <div class="content-box">${activeReportData.detailed_report}</div>
+                </div>
+
+                <div class="doc-footer">
+                    <div>Date of Submission: ${new Date(activeReportData.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}</div>
+                    <div style="margin-top:5px;">* This is a system-authenticated digital report. No physical signature is required.</div>
+                </div>
             </div>
-
-            <div class="section">
-                <div class="section-title">Detailed Evaluation Report</div>
-                <div class="content-box" style="white-space: pre-wrap;">${activeReportData.detailed_report}</div>
-            </div>
-
-            <div style="margin-top: 40px; border-top: 1px solid #e2e8f0; padding-top: 20px; font-size: 13px; font-weight: 600; color: #64748b;">
-                <div>Date of Submission: ${new Date(activeReportData.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}</div>
-                <div style="margin-top: 5px; font-size: 11px; font-weight: 400;">* This is a system-authenticated digital report. No physical signature is required.</div>
-            </div>
-
-
         </body>
         </html>
     `);
