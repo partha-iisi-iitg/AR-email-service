@@ -802,6 +802,11 @@ async function handleManualSave() {
     }
 }
 
+let allManageStudents = [];
+let filteredManageStudents = [];
+let manageCurrentPage = 1;
+let managePageSize = 10;
+
 async function loadStudentsForManagement() {
     try {
         const res = await fetch(`${API_BASE}/students`);
@@ -809,9 +814,60 @@ async function loadStudentsForManagement() {
         const tbody = document.querySelector('#manageStudentTable tbody');
         if (!tbody) return; // Might not be on the management page
 
-        tbody.innerHTML = '';
-        students.forEach(s => {
+        allManageStudents = students;
+        filteredManageStudents = [...allManageStudents];
+        manageCurrentPage = 1;
+
+        // Build the dictionary for fast lookups by ID
+        studentsData = {};
+        allManageStudents.forEach(s => {
             studentsData[s.id] = s;
+        });
+
+        // If there's an active search, apply it
+        const searchInput = document.getElementById('manageSearchInput');
+        if (searchInput && searchInput.value.trim() !== '') {
+            handleManageSearch();
+        } else {
+            renderManageStudents();
+        }
+    } catch (e) {
+        console.error("Failed to load students for management", e);
+    }
+}
+
+function handleManageSearch() {
+    const term = document.getElementById('manageSearchInput').value.toLowerCase().trim();
+    if (!term) {
+        filteredManageStudents = [...allManageStudents];
+    } else {
+        filteredManageStudents = allManageStudents.filter(s => 
+            (s.name || '').toLowerCase().includes(term) ||
+            (s.roll_no || '').toLowerCase().includes(term) ||
+            (s.department || '').toLowerCase().includes(term)
+        );
+    }
+    manageCurrentPage = 1;
+    renderManageStudents();
+}
+
+function renderManageStudents() {
+    const tbody = document.querySelector('#manageStudentTable tbody');
+    if (!tbody) return;
+
+    tbody.innerHTML = '';
+    
+    // Calculate Pagination Bounds
+    const total = filteredManageStudents.length;
+    const startObj = (manageCurrentPage - 1) * managePageSize;
+    const endObj = Math.min(startObj + managePageSize, total);
+    
+    const pageData = filteredManageStudents.slice(startObj, endObj);
+
+    if (pageData.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding: 2rem; color:var(--text-muted)">No students match your search.</td></tr>`;
+    } else {
+        pageData.forEach(s => {
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td style="font-weight:600; color:var(--text-muted)">${s.roll_no}</td>
@@ -830,9 +886,50 @@ async function loadStudentsForManagement() {
             `;
             tbody.appendChild(tr);
         });
-    } catch (e) {
-        console.error("Failed to load students for management", e);
     }
+
+    // Update info text
+    const infoSpan = document.getElementById('managePageInfo');
+    if (infoSpan) {
+        infoSpan.innerText = total > 0 
+            ? `Showing ${startObj + 1} to ${endObj} of ${total} students` 
+            : 'Showing 0 students';
+    }
+
+    renderManagePaginationControls(total);
+}
+
+function renderManagePaginationControls(total) {
+    const container = document.getElementById('managePaginationControls');
+    if (!container) return;
+    
+    container.innerHTML = '';
+    const totalPages = Math.ceil(total / managePageSize);
+    if (totalPages <= 1) return;
+
+    const prevBtn = document.createElement('button');
+    prevBtn.className = 'btn';
+    prevBtn.style.padding = '0.4rem 0.8rem';
+    prevBtn.style.background = manageCurrentPage === 1 ? 'transparent' : 'rgba(255,255,255,0.05)';
+    prevBtn.style.color = manageCurrentPage === 1 ? 'var(--text-muted)' : 'var(--text-main)';
+    prevBtn.style.cursor = manageCurrentPage === 1 ? 'not-allowed' : 'pointer';
+    prevBtn.style.border = '1px solid var(--border)';
+    prevBtn.disabled = manageCurrentPage === 1;
+    prevBtn.innerHTML = '<i class="fas fa-chevron-left"></i>';
+    prevBtn.onclick = () => { manageCurrentPage--; renderManageStudents(); };
+    container.appendChild(prevBtn);
+
+    const nextBtn = document.createElement('button');
+    nextBtn.className = 'btn';
+    nextBtn.style.padding = '0.4rem 0.8rem';
+    nextBtn.style.background = manageCurrentPage === totalPages ? 'transparent' : 'rgba(255,255,255,0.05)';
+    nextBtn.style.color = manageCurrentPage === totalPages ? 'var(--text-muted)' : 'var(--text-main)';
+    nextBtn.style.cursor = manageCurrentPage === totalPages ? 'not-allowed' : 'pointer';
+    nextBtn.style.border = '1px solid var(--border)';
+    nextBtn.disabled = manageCurrentPage === totalPages;
+    nextBtn.innerHTML = '<i class="fas fa-chevron-right"></i>';
+    nextBtn.onclick = () => { manageCurrentPage++; renderManageStudents(); };
+    container.appendChild(nextBtn);
 }
 
 function openEditStudentModal(id) {

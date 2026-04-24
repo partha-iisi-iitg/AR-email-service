@@ -402,9 +402,17 @@ async def get_all_examiners():
             FROM examiners e
             JOIN students s ON e.student_id = s.id
             LEFT JOIN examiner_submissions es ON e.id = es.examiner_id
-            ORDER BY e.created_at DESC
+            ORDER BY e.id DESC
         """)
-        return cursor.fetchall()
+        rows = cursor.fetchall()
+        import datetime
+        for row in rows:
+            for k, v in row.items():
+                if isinstance(v, (datetime.datetime, datetime.date)):
+                    row[k] = v.isoformat()
+        
+        print(f"DEBUG: Returning {len(rows)} examiners to the UI", flush=True)
+        return rows
     finally:
         cursor.close()
         conn.close()

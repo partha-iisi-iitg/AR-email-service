@@ -53,8 +53,7 @@
                         <tr>
                             <th>S.No</th>
                             <th>Examiner Details</th>
-                            <th>Associated Student</th>
-                            <th>Status Cat.</th>
+                            <th>Associated Students</th>
                             <th>Bank Account Info</th>
                         </tr>
                     </thead>
@@ -77,13 +76,31 @@
     <script>
         let allExaminers = [];
         let filteredExaminers = [];
-        let currentPage = 1;
-        const pageSize = 15;
+        let examinersCurrentPage = 1;
+        const examinersPageSize = 15;
 
         async function loadExaminers() {
             try {
                 const res = await fetch('/api/admin/all-examiners');
-                allExaminers = await res.json();
+                const rawData = await res.json();
+                
+                const grouped = {};
+                rawData.forEach(ex => {
+                    const key = ex.email ? ex.email.toLowerCase() : `unknown_${ex.id}`;
+                    if (!grouped[key]) {
+                        grouped[key] = { ...ex, studentsList: [] };
+                    }
+                    if (ex.student_name || ex.student_roll) {
+                         grouped[key].studentsList.push({
+                             name: ex.student_name,
+                             roll: ex.student_roll,
+                             recommendation: ex.recommendation,
+                             status: ex.status
+                         });
+                    }
+                });
+                
+                allExaminers = Object.values(grouped);
                 filteredExaminers = [...allExaminers];
                 renderExaminers();
             } catch (e) {
@@ -93,8 +110,8 @@
 
         function renderExaminers() {
             const tbody = document.getElementById('examinerTableBody');
-            const start = (currentPage - 1) * pageSize;
-            const end = start + pageSize;
+            const start = (examinersCurrentPage - 1) * examinersPageSize;
+            const end = start + examinersPageSize;
             const pageData = filteredExaminers.slice(start, end);
 
             tbody.innerHTML = '';
@@ -111,21 +128,22 @@
                     </div>
                 ` : '<span style="color:var(--text-muted); font-size: 0.8rem">Details Pending</span>';
 
+                const studentsHtml = ex.studentsList.length > 0 
+                    ? ex.studentsList.map(st => `
+                        <div style="margin-bottom: 0.5rem; padding-bottom: 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.05)">
+                            <div style="font-size:0.85rem">${st.name || 'Unassigned'} <span style="font-size:0.7rem; color:var(--text-muted)">(${st.roll || ''})</span></div>
+                        </div>
+                    `).join('')
+                    : '<span style="color:var(--text-muted)">Unassigned</span>';
+
                 tr.innerHTML = `
                     <td>${start + index + 1}</td>
                     <td>
-                        <div style="font-weight:600">${ex.name}</div>
-                        <div style="font-size:0.75rem; color:var(--text-muted)">${ex.email}</div>
-                        <div style="font-size:0.7rem; color:var(--primary); font-weight:700; margin-top:2px;">${ex.country.toUpperCase()}</div>
+                        <div style="font-weight:600">${ex.name || 'Unknown'}</div>
+                        <div style="font-size:0.75rem; color:var(--text-muted)">${ex.email || 'No Email'}</div>
+                        <div style="font-size:0.7rem; color:var(--primary); font-weight:700; margin-top:2px;">${(ex.country || 'N/A').toUpperCase()}</div>
                     </td>
-                    <td>
-                        <div style="font-size:0.85rem">${ex.student_name}</div>
-                        <div style="font-size:0.7rem; color:var(--text-muted)">${ex.student_roll}</div>
-                    </td>
-                    <td>
-                        <span class="badge badge-${ex.status}">${ex.status.toUpperCase()}</span>
-                        ${ex.recommendation ? `<br><small style="color:var(--success); font-weight:600">Option ${ex.recommendation}</small>` : ''}
-                    </td>
+                    <td>${studentsHtml}</td>
                     <td>${bankHtml}</td>
                 `;
                 tbody.appendChild(tr);
@@ -133,29 +151,27 @@
 
             // Update Pagination
             document.getElementById('paginationInfo').innerText = `Showing ${start + 1} to ${Math.min(end, filteredExaminers.length)} of ${filteredExaminers.length} examiners`;
-            document.getElementById('prevBtn').disabled = currentPage === 1;
+            document.getElementById('prevBtn').disabled = examinersCurrentPage === 1;
             document.getElementById('nextBtn').disabled = end >= filteredExaminers.length;
         }
 
         document.getElementById('examinerSearch').addEventListener('input', (e) => {
             const query = e.target.value.toLowerCase();
             filteredExaminers = allExaminers.filter(ex => 
-                ex.name.toLowerCase().includes(query) || 
-                ex.email.toLowerCase().includes(query) || 
-                (ex.bank_name && ex.bank_name.toLowerCase().includes(query)) ||
-                ex.student_name.toLowerCase().includes(query)
+                (ex.name || '').toLowerCase().includes(query) || 
+                (ex.email || '').toLowerCase().includes(query) || 
+                (ex.bank_name || '').toLowerCase().includes(query) ||
+                ex.studentsList.some(st => (st.name || '').toLowerCase().includes(query))
             );
-            currentPage = 1;
+            examinersCurrentPage = 1;
             renderExaminers();
         });
 
-        document.getElementById('prevBtn').onclick = () => { if (currentPage > 1) { currentPage--; renderExaminers(); } };
-        document.getElementById('nextBtn').onclick = () => { if ((currentPage * pageSize) < filteredExaminers.length) { currentPage++; renderExaminers(); } };
+        document.getElementById('prevBtn').onclick = () => { if (examinersCurrentPage > 1) { examinersCurrentPage--; renderExaminers(); } };
+        document.getElementById('nextBtn').onclick = () => { if ((examinersCurrentPage * examinersPageSize) < filteredExaminers.length) { examinersCurrentPage++; renderExaminers(); } };
 
-        window.onload = () => {
-            renderSidebar('examiners');
-            loadExaminers();
-        };
+        // The script is placed perfectly at the bottom of the document; execute immediately
+        loadExaminers();
     </script>
 </body>
 </html>
