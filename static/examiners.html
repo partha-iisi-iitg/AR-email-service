@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examiner & Bank Directory - PhD Evaluation</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .bank-details {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+        .bank-item {
+            margin-bottom: 2px;
+        }
+        .bank-label {
+            font-weight: 600;
+            color: var(--primary);
+            font-size: 0.7rem;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+
+<body data-page="examiners">
+    <div class="dashboard">
+        <aside id="sidebar">
+            <h1 id="sidebarTitle">Research Hub</h1>
+            <nav id="sidebarNav"></nav>
+        </aside>
+
+        <main>
+            <header>
+                <div style="display:flex; align-items:center; gap: 1.5rem;">
+                    <button class="hamburger" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+                    <h2 style="font-weight: 800; font-size: 1.5rem;">Examiner Directory</h2>
+                </div>
+            </header>
+
+            <div class="card">
+                <div class="table-header">
+                    <h3>All Examiners & Bank Details</h3>
+                    <div style="flex: 1; max-width: 400px; margin: 0 2rem;">
+                        <input type="text" id="examinerSearch" placeholder="Search by Name, Email, or Bank..."
+                               style="width: 100%; padding: 0.75rem 1rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 0.5rem; color: white;">
+                    </div>
+                </div>
+                <table id="examinerTable">
+                    <thead>
+                        <tr>
+                            <th>S.No</th>
+                            <th>Examiner Details</th>
+                            <th>Associated Student</th>
+                            <th>Status Cat.</th>
+                            <th>Bank Account Info</th>
+                        </tr>
+                    </thead>
+                    <tbody id="examinerTableBody">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+                <div id="pagination" style="padding: 1.5rem; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border);">
+                    <div id="paginationInfo" style="color: var(--text-muted); font-size: 0.85rem;"></div>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button class="btn btn-pagination" id="prevBtn"><i class="fas fa-chevron-left"></i> Previous</button>
+                        <button class="btn btn-pagination" id="nextBtn">Next <i class="fas fa-chevron-right"></i></button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        let allExaminers = [];
+        let filteredExaminers = [];
+        let currentPage = 1;
+        const pageSize = 15;
+
+        async function loadExaminers() {
+            try {
+                const res = await fetch('/api/admin/all-examiners');
+                allExaminers = await res.json();
+                filteredExaminers = [...allExaminers];
+                renderExaminers();
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function renderExaminers() {
+            const tbody = document.getElementById('examinerTableBody');
+            const start = (currentPage - 1) * pageSize;
+            const end = start + pageSize;
+            const pageData = filteredExaminers.slice(start, end);
+
+            tbody.innerHTML = '';
+            pageData.forEach((ex, index) => {
+                const tr = document.createElement('tr');
+                
+                const bankHtml = ex.bank_name ? `
+                    <div class="bank-details">
+                        <div class="bank-item"><span class="bank-label">Holder:</span> ${ex.account_holder_name}</div>
+                        <div class="bank-item"><span class="bank-label">Bank:</span> ${ex.bank_name}</div>
+                        <div class="bank-item"><span class="bank-label">Acc:</span> ${ex.account_no}</div>
+                        <div class="bank-item"><span class="bank-label">IFSC/SWIFT:</span> ${ex.ifsc_code}</div>
+                        <div class="bank-item"><span class="bank-label">Tax ID:</span> ${ex.pan_no || 'N/A'}</div>
+                    </div>
+                ` : '<span style="color:var(--text-muted); font-size: 0.8rem">Details Pending</span>';
+
+                tr.innerHTML = `
+                    <td>${start + index + 1}</td>
+                    <td>
+                        <div style="font-weight:600">${ex.name}</div>
+                        <div style="font-size:0.75rem; color:var(--text-muted)">${ex.email}</div>
+                        <div style="font-size:0.7rem; color:var(--primary); font-weight:700; margin-top:2px;">${ex.country.toUpperCase()}</div>
+                    </td>
+                    <td>
+                        <div style="font-size:0.85rem">${ex.student_name}</div>
+                        <div style="font-size:0.7rem; color:var(--text-muted)">${ex.student_roll}</div>
+                    </td>
+                    <td>
+                        <span class="badge badge-${ex.status}">${ex.status.toUpperCase()}</span>
+                        ${ex.recommendation ? `<br><small style="color:var(--success); font-weight:600">Option ${ex.recommendation}</small>` : ''}
+                    </td>
+                    <td>${bankHtml}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Update Pagination
+            document.getElementById('paginationInfo').innerText = `Showing ${start + 1} to ${Math.min(end, filteredExaminers.length)} of ${filteredExaminers.length} examiners`;
+            document.getElementById('prevBtn').disabled = currentPage === 1;
+            document.getElementById('nextBtn').disabled = end >= filteredExaminers.length;
+        }
+
+        document.getElementById('examinerSearch').addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase();
+            filteredExaminers = allExaminers.filter(ex => 
+                ex.name.toLowerCase().includes(query) || 
+                ex.email.toLowerCase().includes(query) || 
+                (ex.bank_name && ex.bank_name.toLowerCase().includes(query)) ||
+                ex.student_name.toLowerCase().includes(query)
+            );
+            currentPage = 1;
+            renderExaminers();
+        });
+
+        document.getElementById('prevBtn').onclick = () => { if (currentPage > 1) { currentPage--; renderExaminers(); } };
+        document.getElementById('nextBtn').onclick = () => { if ((currentPage * pageSize) < filteredExaminers.length) { currentPage++; renderExaminers(); } };
+
+        window.onload = () => {
+            renderSidebar('examiners');
+            loadExaminers();
+        };
+    </script>
+</body>
+</html>

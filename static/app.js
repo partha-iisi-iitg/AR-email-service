@@ -2,6 +2,8 @@ const API_BASE = '/api/admin';
 let allStudents = [];
 let filteredStudents = [];
 let currentPage = 1;
+let activeStudentForModal = null;
+let activeReportData = null;
 let pageSize = 10;
 let systemRequirements = { indian: 1, foreign: 1 };
 let sortColumn = 'name';
@@ -175,12 +177,13 @@ function renderSidebar(activePage) {
     container.innerHTML = `
         <ul>
             <li><a href="index.html" class="${activePage === 'dashboard' ? 'active' : ''}"><i class="fas fa-home"></i>&nbsp; Dashboard</a></li>
+            <li><a href="examiners.html" class="${activePage === 'examiners' ? 'active' : ''}"><i class="fas fa-users"></i>&nbsp; Examiners</a></li>
             <li>
                 <a href="notifications.html" class="${activePage === 'notifications' ? 'active' : ''}" style="display:flex; justify-content:space-between; align-items:center">
                     <span><i class="fas fa-bell"></i>&nbsp; Notifications</span>
                     <span id="navBadge" class="badge" style="background:#e11d48; padding:2px 8px; border-radius:10px; font-size:0.7rem; display:none">0</span>
                 </a>
-            <li>
+            </li>
             <li>
                 <details class="nav-details" ${activePage === 'dashboard' ? 'open' : ''}>
                     <summary style="display:flex; justify-content:space-between; align-items:center">
@@ -195,7 +198,7 @@ function renderSidebar(activePage) {
                 </details>
             </li>
             <li><a href="accounts.html" class="${activePage === 'accounts' ? 'active' : ''}"><i class="fas fa-envelope-open-text"></i>&nbsp; Email Accounts</a></li>
-            
+            <li>
                 <a href="#" onclick="logoutUser()" style="color:var(--danger)">
                     <span><i class="fas fa-sign-out-alt"></i>&nbsp; Logout</span>
                 </a>
@@ -495,7 +498,7 @@ async function viewDetails(student) {
 
 let examinerSortCol = 'priority';
 let examinerSortAsc = true;
-let activeStudentForModal = null;
+// Active student ID for modal context
 
 function renderExaminerTable(student) {
     activeStudentForModal = student;
@@ -940,46 +943,46 @@ async function viewReport(examinerId) {
         const res = await fetch(`${API_BASE}/examiner-submission/${examinerId}`);
         const data = await res.json();
         if (!data) return showToast("Report not found", "error");
+        activeReportData = data;
 
-        const recommendations = {
-            1: "Thesis commended as is",
-            2: "Thesis commended with suggestions",
-            3: "Revision Required",
-            4: "Not Acceptable"
-        };
+        const options = [
+            "The thesis in its present form is commended for the award of the Ph.D. degree.",
+            "The thesis is commended for the award of the Ph.D. degree. Suggestions for improvement may be considered at the viva voce. Revised thesis need not be sent to me.",
+            "The thesis should be revised. I would like to see the revised thesis before I give further recommendations.",
+            "The thesis is not acceptable for the award of the Ph.D. degree."
+        ];
 
         const container = document.getElementById('reportContent');
         container.innerHTML = `
             <div style="background:rgba(255,255,255,0.02); padding:1.5rem; border-radius:1rem; border:1px solid var(--border)">
                 <h4 style="color:var(--accent); margin-bottom:1rem; font-size:0.9rem; text-transform:uppercase;">Overall Recommendation</h4>
-                <div style="font-size:1.1rem; font-weight:700; color:var(--success)">
-                    ${recommendations[data.recommendation]}
+                <div style="display:flex; flex-direction:column; gap:0.5rem">
+                    ${options.map((opt, i) => `
+                        <div style="display:flex; gap:10px; align-items:flex-start; opacity: ${data.recommendation === (i+1) ? '1' : '0.5'}">
+                            <i class="fas ${data.recommendation === (i+1) ? 'fa-check-square' : 'fa-square'}" style="color: ${data.recommendation === (i+1) ? 'var(--success)' : 'var(--text-muted)'}; margin-top:3px"></i>
+                            <span style="font-size:0.9rem; ${data.recommendation === (i+1) ? 'font-weight:700;' : ''}">${opt}</span>
+                        </div>
+                    `).join('')}
                 </div>
             </div>
 
             <div style="background:rgba(255,255,255,0.02); padding:1.5rem; border-radius:1rem; border:1px solid var(--border)">
                 <h4 style="color:var(--accent); margin-bottom:1rem; font-size:0.9rem; text-transform:uppercase;">Best Thesis Nomination</h4>
-                <div style="font-weight:600; margin-bottom:0.5rem">
-                    ${data.is_best_thesis_nominated ? '✅ YES' : '❌ NO'}
+                <div style="display:flex; gap:2rem; margin-bottom:0.5rem">
+                    <div style="display:flex; align-items:center; gap:8px; opacity: ${data.is_best_thesis_nominated ? '1' : '0.5'}">
+                        <i class="fas ${data.is_best_thesis_nominated ? 'fa-check-square' : 'fa-square'}" style="color: ${data.is_best_thesis_nominated ? 'var(--success)' : 'var(--text-muted)'}"></i>
+                        <span style="font-size:0.9rem; font-weight: ${data.is_best_thesis_nominated ? '700' : '400'}">YES</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px; opacity: ${!data.is_best_thesis_nominated ? '1' : '0.5'}">
+                        <i class="fas ${!data.is_best_thesis_nominated ? 'fa-check-square' : 'fa-square'}" style="color: ${!data.is_best_thesis_nominated ? 'var(--danger)' : 'var(--text-muted)'}"></i>
+                        <span style="font-size:0.9rem; font-weight: ${!data.is_best_thesis_nominated ? '700' : '400'}">NO</span>
+                    </div>
                 </div>
-                ${data.best_thesis_justification ? `<p style="color:var(--text-muted); font-size:0.9rem; white-space:pre-wrap;">${data.best_thesis_justification}</p>` : ''}
             </div>
 
             <div style="background:rgba(255,255,255,0.02); padding:1.5rem; border-radius:1rem; border:1px solid var(--border)">
-                <h4 style="color:var(--accent); margin-bottom:1rem; font-size:0.9rem; text-transform:uppercase;">Detailed Report</h4>
-                <p style="white-space:pre-wrap; color:var(--text-main); font-size:1rem; line-height:1.7;">${data.detailed_report}</p>
-            </div>
-
-            <div style="background:rgba(255,255,255,0.02); padding:1.5rem; border-radius:1rem; border:1px solid var(--border)">
-                <h4 style="color:var(--accent); margin-bottom:1rem; font-size:0.9rem; text-transform:uppercase;">Bank Account Details</h4>
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; font-size:0.9rem;">
-                    <div><span style="color:var(--text-muted)">Holder:</span> ${data.account_holder_name}</div>
-                    <div><span style="color:var(--text-muted)">Bank:</span> ${data.bank_name}</div>
-                    <div><span style="color:var(--text-muted)">Acc No:</span> ${data.account_no}</div>
-                    <div><span style="color:var(--text-muted)">IFSC:</span> ${data.ifsc_code}</div>
-                    <div><span style="color:var(--text-muted)">PAN:</span> ${data.pan_no || 'N/A'}</div>
-                    <div style="grid-column: 1 / -1"><span style="color:var(--text-muted)">Address:</span> ${data.bank_address}</div>
-                </div>
+                <h4 class="section-title" style="color:var(--accent); margin-bottom:1rem; font-size:0.9rem; text-transform:uppercase;">Detailed Report</h4>
+                <p class="content-box" style="white-space:pre-wrap; color:var(--text-main); font-size:1rem; line-height:1.7;">${data.detailed_report}</p>
             </div>
         `;
 
@@ -987,6 +990,133 @@ async function viewReport(examinerId) {
     } catch (e) {
         showToast("Error loading report", "error");
     }
+}
+
+function printReport() {
+    const content = document.getElementById('reportContent').innerHTML;
+    const printWindow = window.open('', '_blank', 'width=900,height=1000');
+    
+    // Get candidate info for header
+    const studentName = document.getElementById('modalStudentName').innerText;
+
+    printWindow.document.write(`
+        <html>
+        <head>
+            <title>Thesis Evaluation Report - ${studentName}</title>
+            <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+            <style>
+                body { font-family: 'Noto Sans', sans-serif; padding: 40px; color: #1e293b; line-height: 1.6; }
+                .header { text-align: center; border-bottom: 2px solid #4f46e5; padding-bottom: 20px; margin-bottom: 30px; }
+                .official-title { font-size: 24px; font-weight: 800; color: #1e3a8a; text-transform: uppercase; margin: 0; }
+                .sub-title { font-size: 14px; color: #64748b; margin-top: 5px; }
+                .candidate-box { background: #f8fafc; padding: 25px; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 30px; }
+                .meta-row { display: grid; grid-template-columns: 180px 1fr; gap: 5px; margin-bottom: 8px; border-bottom: 1px solid #f1f5f9; padding-bottom: 5px; }
+                .meta-label { font-weight: 700; color: #475569; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; }
+                .meta-value { font-weight: 600; color: #1e293b; font-size: 14px; }
+                .section { margin-bottom: 30px; }
+                .section-title { font-size: 12px; font-weight: 700; color: #4f46e5; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; margin-bottom: 15px; }
+                .content-box { font-size: 15px; color: #334155; }
+                .recommendation-row { display: flex; gap: 10px; margin-bottom: 10px; align-items: flex-start; }
+                .checkbox { width: 18px; height: 18px; border: 2px solid #94a3b8; display: flex; align-items: center; justify-content: center; font-size: 14px; margin-top: 2px; }
+                .checkbox.checked { border-color: #059669; color: #059669; }
+                .print-controls { position: fixed; top: 20px; right: 20px; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); border: 1px solid #e2e8f0; display: flex; gap: 10px; align-items: center; z-index: 1000; }
+                .btn-print { background: #4f46e5; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+                .btn-print:hover { background: #4338ca; }
+                @media print {
+                    @page { size: A4; margin: 2cm; }
+                    body { padding: 0; }
+                    .no-print { display: none; }
+                }
+            </style>
+            <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+        </head>
+        <body>
+            <div class="no-print print-controls">
+                <span style="font-size: 13px; color: #64748b;">Report Preview Mode</span>
+                <button class="btn-print" onclick="window.print()">
+                    <i class="fas fa-print"></i> Print Document
+                </button>
+            </div>
+
+            <div class="header">
+                <img src="/img/acadres_header.jpg" style="width: 100%; max-height: 120px; object-fit: contain;">
+                <p class="sub-title" style="margin-top: 10px; border-top: 1px solid #e2e8f0; padding-top: 10px;">PhD Thesis Evaluation Report | Confidential</p>
+            </div>
+            
+            <div class="candidate-box">
+                <div class="meta-row">
+                    <div class="meta-label">Name of Examiner:</div>
+                    <div class="meta-value">${activeReportData.examiner_name}</div>
+                </div>
+                <div class="meta-row">
+                    <div class="meta-label">Name of Student:</div>
+                    <div class="meta-value">${activeReportData.student_name}</div>
+                </div>
+                <div class="meta-row">
+                    <div class="meta-label">Roll Number:</div>
+                    <div class="meta-value">${activeReportData.student_roll}</div>
+                </div>
+                <div class="meta-row">
+                    <div class="meta-label">Thesis Title:</div>
+                    <div class="meta-value" style="font-style: italic;">${activeReportData.thesis_title}</div>
+                </div>
+                <div class="meta-row">
+                    <div class="meta-label">Department:</div>
+                    <div class="meta-value">${activeReportData.department}</div>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Overall Recommendation (Ticked as per Examiner response)</div>
+                ${[
+                    "The thesis in its present form is commended for the award of the Ph.D. degree.",
+                    "The thesis is commended for the award of the Ph.D. degree. Suggestions for improvement may be considered at the viva voce. Revised thesis need not be sent to me.",
+                    "The thesis should be revised. I would like to see the revised thesis before I give further recommendations.",
+                    "The thesis is not acceptable for the award of the Ph.D. degree."
+                ].map((opt, i) => `
+                    <div class="recommendation-row">
+                        <div class="checkbox ${activeReportData.recommendation === (i+1) ? 'checked' : ''}">
+                            ${activeReportData.recommendation === (i+1) ? '✓' : ''}
+                        </div>
+                        <div style="flex: 1; font-size: 14px; ${activeReportData.recommendation === (i+1) ? 'font-weight: 700;' : ''}">${opt}</div>
+                    </div>
+                `).join('')}
+            </div>
+
+            <div class="section">
+                <div class="section-title">Best PhD Thesis Nomination</div>
+                <div style="display:flex; gap:40px; margin-bottom: 5px;">
+                    <div class="recommendation-row">
+                        <div class="checkbox ${activeReportData.is_best_thesis_nominated ? 'checked' : ''}">
+                            ${activeReportData.is_best_thesis_nominated ? '✓' : ''}
+                        </div>
+                        <div style="font-size: 14px; ${activeReportData.is_best_thesis_nominated ? 'font-weight: 700;' : ''}">YES</div>
+                    </div>
+                    <div class="recommendation-row">
+                        <div class="checkbox ${!activeReportData.is_best_thesis_nominated ? 'checked' : ''}">
+                            ${!activeReportData.is_best_thesis_nominated ? '✓' : ''}
+                        </div>
+                        <div style="font-size: 14px; ${!activeReportData.is_best_thesis_nominated ? 'font-weight: 700;' : ''}">NO</div>
+                    </div>
+                </div>
+                ${activeReportData.best_thesis_justification ? `<div style="margin-top: 10px; font-size: 14px; color: #475569; font-style: italic;">Justification: ${activeReportData.best_thesis_justification}</div>` : ''}
+            </div>
+
+            <div class="section">
+                <div class="section-title">Detailed Evaluation Report</div>
+                <div class="content-box" style="white-space: pre-wrap;">${activeReportData.detailed_report}</div>
+            </div>
+
+            <div style="margin-top: 40px; border-top: 1px solid #e2e8f0; padding-top: 20px; font-size: 13px; font-weight: 600; color: #64748b;">
+                <div>Date of Submission: ${new Date(activeReportData.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}</div>
+                <div style="margin-top: 5px; font-size: 11px; font-weight: 400;">* This is a system-authenticated digital report. No physical signature is required.</div>
+            </div>
+
+
+        </body>
+        </html>
+    `);
+    printWindow.document.close();
 }
 
 function addExaminerRow(containerId, nameClass, emailClass) {
@@ -1343,7 +1473,12 @@ function injectGlobalModals() {
             <div class="modal" style="width: 800px; max-height: 90vh; overflow-y: auto;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2rem; border-bottom: 1px solid var(--border); padding-bottom: 1rem;">
                     <h3><i class="fas fa-file-contract" style="color:var(--success)"></i>&nbsp; Examiner Evaluation Report</h3>
-                    <button class="close-btn" onclick="closeModal('reportModal')">&times;</button>
+                    <div style="display:flex; gap:1rem;">
+                        <button class="btn" style="background:var(--primary); padding:0.5rem 1rem" onclick="printReport()">
+                            <i class="fas fa-file-contract"></i>&nbsp; Preview Official Report
+                        </button>
+                        <button class="close-btn" onclick="closeModal('reportModal')">&times;</button>
+                    </div>
                 </div>
                 <div id="reportContent" style="display: flex; flex-direction: column; gap: 2rem;">
                     <!-- Content will be injected here -->

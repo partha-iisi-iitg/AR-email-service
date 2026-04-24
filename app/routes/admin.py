@@ -21,20 +21,20 @@ async def upload_excel(file: UploadFile = File(...)):
         for student in data:
             # Insert or Update student
             cursor.execute(
-                """INSERT INTO students (roll_no, name, thesis_title, department, thesis_submission_date, synopsis_seminar_date, 
+                """INSERT INTO students (roll_no, name, supervisor_name, thesis_title, department, thesis_submission_date, synopsis_seminar_date, 
                                        conf_refereed_published, journal_refereed_published, conf_submitted, 
                                        journal_submitted, patents_filed, patents_granted) 
-                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) 
+                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) 
                    ON DUPLICATE KEY UPDATE 
-                   name=%s, thesis_title=%s, department=%s, thesis_submission_date=%s, synopsis_seminar_date=%s, 
+                   name=%s, supervisor_name=%s, thesis_title=%s, department=%s, thesis_submission_date=%s, synopsis_seminar_date=%s, 
                    conf_refereed_published=%s, journal_refereed_published=%s, conf_submitted=%s, 
                    journal_submitted=%s, patents_filed=%s, patents_granted=%s""",
-                (student['roll_no'], student['name'], student.get('thesis_title', ''), student['department'], 
+                (student['roll_no'], student['name'], student.get('supervisor_name', ''), student.get('thesis_title', ''), student['department'], 
                  student['thesis_submission_date'], student['synopsis_seminar_date'],
                  student['conf_refereed_published'], student['journal_refereed_published'],
                  student['conf_submitted'], student['journal_submitted'],
                  student['patents_filed'], student['patents_granted'],
-                 student['name'], student.get('thesis_title', ''), student['department'], 
+                 student['name'], student.get('supervisor_name', ''), student.get('thesis_title', ''), student['department'], 
                  student['thesis_submission_date'], student['synopsis_seminar_date'],
                  student['conf_refereed_published'], student['journal_refereed_published'],
                  student['conf_submitted'], student['journal_submitted'],
@@ -108,11 +108,11 @@ async def update_student(student_id: int, data: dict):
     try:
         cursor.execute("""
             UPDATE students 
-            SET roll_no = %s, name = %s, thesis_title = %s, department = %s, thesis_submission_date = %s, synopsis_seminar_date = %s,
+            SET roll_no = %s, name = %s, supervisor_name = %s, thesis_title = %s, department = %s, thesis_submission_date = %s, synopsis_seminar_date = %s,
                 conf_refereed_published = %s, journal_refereed_published = %s, conf_submitted = %s,
                 journal_submitted = %s, patents_filed = %s, patents_granted = %s
             WHERE id = %s
-        """, (data['roll_no'], data['name'], data.get('thesis_title', ''), data['department'], 
+        """, (data['roll_no'], data['name'], data.get('supervisor_name', ''), data.get('thesis_title', ''), data['department'], 
               data.get('thesis_submission_date'), data.get('synopsis_seminar_date'),
               data.get('conf_refereed_published', 0), data.get('journal_refereed_published', 0),
               data.get('conf_submitted', 0), data.get('journal_submitted', 0),
@@ -235,20 +235,20 @@ async def add_student_manual(data: dict):
     try:
         # Insert student
         cursor.execute(
-            """INSERT INTO students (roll_no, name, thesis_title, department, thesis_submission_date, synopsis_seminar_date, 
+            """INSERT INTO students (roll_no, name, supervisor_name, thesis_title, department, thesis_submission_date, synopsis_seminar_date, 
                                    conf_refereed_published, journal_refereed_published, conf_submitted, 
                                    journal_submitted, patents_filed, patents_granted) 
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                ON DUPLICATE KEY UPDATE 
-               name=%s, thesis_title=%s, department=%s, thesis_submission_date=%s, synopsis_seminar_date=%s, 
+               name=%s, supervisor_name=%s, thesis_title=%s, department=%s, thesis_submission_date=%s, synopsis_seminar_date=%s, 
                conf_refereed_published=%s, journal_refereed_published=%s, conf_submitted=%s, 
                journal_submitted=%s, patents_filed=%s, patents_granted=%s""",
-            (data['student_id'], data['student_name'], data.get('thesis_title', ''), data['department'], 
+            (data['student_id'], data['student_name'], data.get('supervisor_name', ''), data.get('thesis_title', ''), data['department'], 
              data.get('thesis_submission_date'), data.get('synopsis_seminar_date'),
              data.get('conf_refereed_published', 0), data.get('journal_refereed_published', 0),
              data.get('conf_submitted', 0), data.get('journal_submitted', 0),
              data.get('patents_filed', 0), data.get('patents_granted', 0),
-             data['student_name'], data.get('thesis_title', ''), data['department'], 
+             data['student_name'], data.get('supervisor_name', ''), data.get('thesis_title', ''), data['department'], 
              data.get('thesis_submission_date'), data.get('synopsis_seminar_date'),
              data.get('conf_refereed_published', 0), data.get('journal_refereed_published', 0),
              data.get('conf_submitted', 0), data.get('journal_submitted', 0),
@@ -376,9 +376,35 @@ async def get_examiner_submission(examiner_id: int):
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
     try:
-        cursor.execute("SELECT * FROM examiner_submissions WHERE examiner_id = %s", (examiner_id,))
+        cursor.execute("""
+            SELECT es.*, e.name as examiner_name, s.name as student_name, s.roll_no as student_roll, 
+                   s.supervisor_name, s.thesis_title, s.department
+            FROM examiner_submissions es 
+            JOIN examiners e ON es.examiner_id = e.id
+            JOIN students s ON e.student_id = s.id
+            WHERE es.examiner_id = %s
+        """, (examiner_id,))
         sub = cursor.fetchone()
         return sub
+    finally:
+        cursor.close()
+        conn.close()
+
+@router.get("/all-examiners")
+async def get_all_examiners():
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute("""
+            SELECT e.*, s.name as student_name, s.roll_no as student_roll,
+                   es.account_holder_name, es.bank_name, es.account_no, es.ifsc_code, es.pan_no, es.bank_address,
+                   es.recommendation, es.created_at as submitted_at
+            FROM examiners e
+            JOIN students s ON e.student_id = s.id
+            LEFT JOIN examiner_submissions es ON e.id = es.examiner_id
+            ORDER BY e.created_at DESC
+        """)
+        return cursor.fetchall()
     finally:
         cursor.close()
         conn.close()
