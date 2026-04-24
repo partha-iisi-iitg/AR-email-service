@@ -317,7 +317,8 @@ function renderSidebar(activePage) {
 }
 
 async function logoutUser() {
-    if (!confirm("Are you sure you want to logout?")) return;
+    const isConfirmed = await showConfirm("Logout Confirmation", "Are you sure you want to end your administrative session?", false);
+    if (!isConfirmed) return;
     await fetch(`${API_BASE}/logout`, { method: 'POST' });
     window.location.href = 'login.html';
 }
@@ -544,11 +545,29 @@ function summarizeExaminers(examiners) {
 }
 
 // Custom Modal Confirmation
-let confirmPromise = null;
-
-function showConfirm(title, message) {
+function showConfirm(title, message, isDanger = true) {
     document.getElementById('confirmTitle').innerText = title;
     document.getElementById('confirmMessage').innerHTML = message;
+    
+    const icon = document.getElementById('confirmIcon');
+    const confirmBtn = document.getElementById('confirmConfirmBtn');
+    
+    if (isDanger) {
+        icon.style.color = '#ef4444';
+        icon.style.background = 'rgba(239, 68, 68, 0.1)';
+        icon.style.borderColor = 'rgba(239, 68, 68, 0.2)';
+        icon.innerHTML = '<i class="fas fa-exclamation-triangle"></i>';
+        confirmBtn.style.background = '#ef4444';
+        confirmBtn.innerText = title.includes('Delete') || title.includes('Remove') ? 'Delete Permanently' : 'Confirm Action';
+    } else {
+        icon.style.color = 'var(--primary)';
+        icon.style.background = 'rgba(79, 70, 229, 0.1)';
+        icon.style.borderColor = 'rgba(79, 70, 229, 0.2)';
+        icon.innerHTML = '<i class="fas fa-question-circle"></i>';
+        confirmBtn.style.background = 'var(--primary)';
+        confirmBtn.innerText = 'Confirm';
+    }
+
     showModal('confirmModal');
     return new Promise((resolve) => {
         confirmPromise = resolve;
@@ -574,7 +593,7 @@ async function handleUpload() {
             body: formData
         });
         const data = await res.json();
-        showToast(data.message, "success");
+        showToast(data.message || "Upload successful!", "success");
         closeModal('uploadModal');
         loadStudents();
     } catch (e) {
@@ -595,12 +614,12 @@ async function handleAddAccount() {
             method: 'POST',
             body: formData
         });
-        alert("Account added successfully");
+        showToast("Account added successfully", "success");
         document.getElementById('accEmail').value = '';
         document.getElementById('accPass').value = '';
         loadAccountsList();
     } catch (e) {
-        alert("Failed to add account");
+        showToast("Failed to add account", "error");
     }
 }
 
@@ -630,14 +649,16 @@ async function loadAccountsList() {
 }
 
 async function deleteAccount(id) {
-    if (!confirm("Are you sure you want to remove this account?")) return;
+    const isConfirmed = await showConfirm("Remove Account", "Are you sure you want to remove this Outlook account from the rotation list?");
+    if (!isConfirmed) return;
 
     try {
         const res = await fetch(`${API_BASE}/accounts/${id}`, { method: 'DELETE' });
         if (!res.ok) throw new Error('Server returned ' + res.status);
+        showToast("Account removed successfully", "success");
         loadAccountsList();
     } catch (e) {
-        alert("Failed to delete account. Ensure the backend server was restarted to apply new changes.");
+        showToast("Failed to remove account", "error");
         console.error(e);
     }
 }
@@ -800,7 +821,7 @@ async function triggerEmail(examinerId, linkedAccountId = null) {
         }
     }
 
-    if (!accountId) return alert("No sender account available.");
+    if (!accountId) return showToast("No sender account available.", "error");
 
     const confirmed = await showConfirm(
         "Send Invitation?",
@@ -843,7 +864,7 @@ async function handleManualSave() {
         examiners: []
     };
 
-    if (!data.student_name || !data.student_id) return alert("Student Name and ID are required");
+    if (!data.student_name || !data.student_id) return showToast("Student Name and Roll Number are required", "error");
 
     // Collect Indian
     const indianEmails = document.querySelectorAll('.indian-email');
@@ -1283,15 +1304,21 @@ async function updateStudent() {
 }
 
 async function deleteStudent(id) {
-    if (!confirm("Are you sure you want to completely delete this student and all their examiner data? This cannot be undone.")) return;
+    const isConfirmed = await showConfirm(
+        "Permanent Deletion", 
+        "Are you sure you want to completely remove this student, their thesis records, and all examiner histories? <br/><br/> <strong style='color:#ef4444'>This action is irreversible.</strong>"
+    );
+
+    if (!isConfirmed) return;
 
     try {
         const res = await fetch(`${API_BASE}/students/${id}`, { method: 'DELETE' });
         if (!res.ok) throw new Error('Server returned ' + res.status);
-        alert("Student deleted successfully.");
+        
+        showToast("Student deleted permanently", "success");
         loadStudentsForManagement();
     } catch (e) {
-        alert("Failed to delete student. Ensure the backend server was restarted to apply new changes.");
+        showToast("Failed to delete student. System error.", "error");
         console.error(e);
     }
 }
@@ -1773,7 +1800,7 @@ function injectGlobalModals() {
                 </div>
 
                 <div style="margin-top:2.5rem; display:flex; gap:1.5rem; justify-content:flex-end; border-top: 1px solid var(--border); padding-top: 1.5rem;">
-                    <button class="btn" style="background:rgba(255,255,255,0.05); padding: 0.75rem 2rem" onclick="closeModal('addStudentModal')">Cancel</button>
+                    <button class="btn" style="background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.2); padding: 0.75rem 2rem; color:white" onclick="closeModal('addStudentModal')">Cancel</button>
                     <button class="btn btn-primary" style="padding:0.75rem 3rem; font-weight:700" onclick="handleManualSave()">Save PhD Student & Initialize Process</button>
                 </div>
             </div>
@@ -1904,11 +1931,10 @@ function injectGlobalModals() {
                             </div>
 
                             <!-- Add New -->
-                            <label style="font-size:0.7rem; color:var(--success); text-transform:uppercase; letter-spacing:0.05em; display:block; margin-bottom:0.5rem">Add New</label>
                             <div id="editIndianList" style="display:flex; flex-direction:column; gap:0.75rem; margin-bottom:1rem">
                                 <!-- Dynamic rows -->
                             </div>
-                            <button class="btn" style="width:100%; background:rgba(16, 185, 129, 0.1); color:var(--success); border:1px dashed var(--success)" onclick="addExaminerRow('editIndianList', 'new-indian-name', 'new-indian-email')">
+                            <button class="btn" style="width:100%; background:rgba(16, 185, 129, 0.1); color:var(--success); border:1px dashed var(--success)" onclick="window.addExaminerRow('editIndianList', 'new-indian-name', 'new-indian-email')">
                                 <i class="fas fa-plus"></i>&nbsp; Add New Indian Examiner
                             </button>
                         </div>
@@ -1923,11 +1949,10 @@ function injectGlobalModals() {
                             </div>
 
                             <!-- Add New -->
-                            <label style="font-size:0.7rem; color:var(--primary); text-transform:uppercase; letter-spacing:0.05em; display:block; margin-bottom:0.5rem">Add New</label>
                             <div id="editForeignList" style="display:flex; flex-direction:column; gap:0.75rem; margin-bottom:1rem">
                                 <!-- Dynamic rows -->
                             </div>
-                            <button class="btn" style="width:100%; background:rgba(79, 70, 229, 0.1); color:var(--primary); border:1px dashed var(--primary)" onclick="addExaminerRow('editForeignList', 'new-foreign-name', 'new-foreign-email')">
+                            <button class="btn" style="width:100%; background:rgba(79, 70, 229, 0.1); color:var(--primary); border:1px dashed var(--primary)" onclick="window.addExaminerRow('editForeignList', 'new-foreign-name', 'new-foreign-email')">
                                 <i class="fas fa-plus"></i>&nbsp; Add New Foreign Examiner
                             </button>
                         </div>
@@ -1935,7 +1960,7 @@ function injectGlobalModals() {
                 </div>
 
                 <div style="margin-top:2.5rem; display:flex; gap:1.5rem; justify-content:flex-end; border-top: 1px solid var(--border); padding-top: 1.5rem;">
-                    <button class="btn" style="background:rgba(255,255,255,0.05); padding: 0.75rem 2rem" onclick="closeModal('editStudentModal')">Cancel</button>
+                    <button class="btn" style="background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.2); padding: 0.75rem 2rem; color:white" onclick="closeModal('editStudentModal')">Cancel</button>
                     <button class="btn btn-primary" style="padding:0.75rem 3rem; font-weight:700" onclick="updateStudent()">Update Info & Add Examiners</button>
                 </div>
             </div>
@@ -1943,13 +1968,15 @@ function injectGlobalModals() {
 
         <!-- Confirm Modal -->
         <div id="confirmModal" class="modal-overlay">
-            <div class="modal" style="width: 400px; text-align: center;">
-                <div style="font-size: 3rem; margin-bottom: 1rem;">📧</div>
-                <h3 id="confirmTitle" style="margin-bottom: 0.5rem;">Confirm Action</h3>
-                <p id="confirmMessage" style="color: var(--text-muted); line-height: 1.5; margin-bottom: 2rem;">Are you sure you want to proceed?</p>
-                <div style="display: flex; gap: 1rem; justify-content: center;">
-                    <button class="btn" style="background: rgba(255,255,255,0.1)" onclick="handleConfirm(false)">Cancel</button>
-                    <button class="btn btn-primary" onclick="handleConfirm(true)">Confirm</button>
+            <div class="modal" style="width: 440px; text-align: center; padding: 2.5rem; border: 1px solid rgba(239, 68, 68, 0.2); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);">
+                <div id="confirmIcon" style="background: rgba(239, 68, 68, 0.1); color: #ef4444; width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem auto; font-size: 2.5rem; border: 1px solid rgba(239, 68, 68, 0.2);">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <h3 id="confirmTitle" style="font-size: 1.5rem; margin-bottom: 0.75rem; color: #f9fafb;">Confirm Action</h3>
+                <p id="confirmMessage" style="color: var(--text-muted); line-height: 1.6; margin-bottom: 2rem; font-size: 0.95rem;">Are you sure you want to proceed?</p>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <button class="btn" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.1); color: white; padding: 0.8rem;" onclick="handleConfirm(false)">Cancel</button>
+                    <button id="confirmConfirmBtn" class="btn btn-primary" style="background: #ef4444; padding: 0.8rem; font-weight: 700; box-shadow: 0 4px 14px 0 rgba(239, 68, 68, 0.39);" onclick="handleConfirm(true)">Delete Permanently</button>
                 </div>
             </div>
         </div>
@@ -1985,7 +2012,7 @@ function injectGlobalModals() {
                 </div>
 
                 <div style="margin-top:2rem; display:flex; gap:1rem; justify-content:flex-end;">
-                    <button class="btn" style="background:rgba(255,255,255,0.1); border:1px solid var(--border); padding:0.6rem 2.5rem; color:var(--text-main); font-weight: 600;" onclick="closeModal('viewStudentModal')">CLOSE</button>
+                    <button class="btn" style="background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.2); padding:0.6rem 2.5rem; color:white; font-weight: 600;" onclick="closeModal('viewStudentModal')">CLOSE</button>
                     <button class="btn btn-primary" id="viewEditBridgeBtn" style="padding:0.6rem 2.5rem">Edit Record</button>
                 </div>
             </div>
