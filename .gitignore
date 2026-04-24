@@ -30,3 +30,6 @@ system_test_report.xlsx
 # OS files
 .DS_Store
 Thumbs.db
+
+# uploads folder
+/uploads

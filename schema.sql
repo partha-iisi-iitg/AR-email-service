@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS students (
     id INT AUTO_INCREMENT PRIMARY KEY,
     roll_no VARCHAR(50) NOT NULL UNIQUE,
     name VARCHAR(255) NOT NULL,
+    thesis_title TEXT,
     department VARCHAR(255),
     thesis_submission_date DATE,
     synopsis_seminar_date DATE,
@@ -30,6 +31,23 @@ CREATE TABLE IF NOT EXISTS students (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS examiner_submissions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    examiner_id INT NOT NULL,
+    recommendation INT NOT NULL,
+    is_best_thesis_nominated BOOLEAN DEFAULT FALSE,
+    best_thesis_justification TEXT,
+    detailed_report TEXT NOT NULL,
+    account_holder_name VARCHAR(255),
+    bank_name VARCHAR(255),
+    account_no VARCHAR(100),
+    ifsc_code VARCHAR(50),
+    pan_no VARCHAR(50),
+    bank_address TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (examiner_id) REFERENCES examiners(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS examiners (
     id INT AUTO_INCREMENT PRIMARY KEY,
     student_id INT NOT NULL,
@@ -38,7 +56,7 @@ CREATE TABLE IF NOT EXISTS examiners (
     country VARCHAR(100) NOT NULL,
     is_indian BOOLEAN DEFAULT FALSE,
     priority INT NOT NULL,
-    status ENUM('pending', 'active', 'acknowledged', 'skipped', 'rejected') DEFAULT 'pending',
+    status ENUM('pending', 'active', 'acknowledged', 'skipped', 'rejected', 'submitted') DEFAULT 'pending',
     sent_count INT DEFAULT 0,
     last_sent_at DATETIME DEFAULT NULL,
     outlook_account_id INT DEFAULT NULL,

@@ -32,8 +32,8 @@ function applyFilters() {
         if (!matchesSearch) return false;
 
         // Tab filter
-        const indianAcks = s.examiners.filter(ex => ex.is_indian && ex.status === 'acknowledged').length;
-        const foreignAcks = s.examiners.filter(ex => !ex.is_indian && ex.status === 'acknowledged').length;
+        const indianAcks = s.examiners.filter(ex => ex.is_indian && ex.status === 'submitted').length;
+        const foreignAcks = s.examiners.filter(ex => !ex.is_indian && ex.status === 'submitted').length;
         const isComplete = (indianAcks >= systemRequirements.indian) && (foreignAcks >= systemRequirements.foreign);
 
         if (currentDashboardTab === 'pending') return !isComplete;
@@ -82,8 +82,8 @@ async function updateDashboardStats() {
 
     // Also update tab badges (mini counts)
     const pendingCount = allStudents.filter(s => {
-        const iA = s.examiners.filter(ex => ex.is_indian && ex.status === 'acknowledged').length;
-        const fA = s.examiners.filter(ex => !ex.is_indian && ex.status === 'acknowledged').length;
+        const iA = s.examiners.filter(ex => ex.is_indian && ex.status === 'submitted').length;
+        const fA = s.examiners.filter(ex => !ex.is_indian && ex.status === 'submitted').length;
         return !((iA >= systemRequirements.indian) && (fA >= systemRequirements.foreign));
     }).length;
 
@@ -107,9 +107,11 @@ function sortData(column) {
 
         // Handle nested or complex values if needed
         if (column === 'indian' || column === 'foreign') {
-            // Count acknowledgments for sorting
-            valA = a.examiners.filter(ex => (column === 'indian' ? ex.is_indian : !ex.is_indian) && ex.status === 'acknowledged').length;
-            valB = b.examiners.filter(ex => (column === 'indian' ? ex.is_indian : !ex.is_indian) && ex.status === 'acknowledged').length;
+            // Count submissions for sorting (primary) and acceptances (secondary)
+            const getScore = (exs) => (exs.filter(ex => (column === 'indian' ? ex.is_indian : !ex.is_indian) && ex.status === 'submitted').length * 10) +
+                                      (exs.filter(ex => (column === 'indian' ? ex.is_indian : !ex.is_indian) && ex.status === 'acknowledged').length);
+            valA = getScore(a.examiners);
+            valB = getScore(b.examiners);
         }
 
         if (valA < valB) return sortOrder === 'asc' ? -1 : 1;
@@ -254,9 +256,11 @@ async function loadStats() {
 
         const active = data.examiner_status.find(s => s.status === 'active')?.count || 0;
         const ack = data.examiner_status.find(s => s.status === 'acknowledged')?.count || 0;
+        const sub = data.examiner_status.find(s => s.status === 'submitted')?.count || 0;
 
         document.getElementById('statActive').innerText = active;
         document.getElementById('statAcknowledged').innerText = ack;
+        if(document.getElementById('statSubmitted')) document.getElementById('statSubmitted').innerText = sub;
     } catch (e) {
         console.error("Failed to load stats", e);
     }
@@ -309,8 +313,8 @@ function renderTablePage() {
     pageData.forEach((s, index) => {
         const tr = document.createElement('tr');
 
-        const indianAcks = s.examiners.filter(ex => ex.is_indian && ex.status === 'acknowledged').length;
-        const foreignAcks = s.examiners.filter(ex => !ex.is_indian && ex.status === 'acknowledged').length;
+        const indianAcks = s.examiners.filter(ex => ex.is_indian && ex.status === 'submitted').length;
+        const foreignAcks = s.examiners.filter(ex => !ex.is_indian && ex.status === 'submitted').length;
         const isComplete = (indianAcks >= systemRequirements.indian) && (foreignAcks >= systemRequirements.foreign);
 
         if (isComplete) tr.classList.add('row-complete');
@@ -349,7 +353,15 @@ function renderTablePage() {
 }
 
 function summarizeExaminers(examiners) {
-    return examiners.map(ex => `<span class="badge badge-${ex.status}" title="${ex.email}">${ex.status}</span>`).join(' ');
+    const statusLabels = {
+        'pending': '<i class="fas fa-clock"></i> Pending',
+        'active': '<i class="fas fa-paper-plane"></i> Invited',
+        'acknowledged': '<i class="fas fa-check"></i> Accepted',
+        'submitted': '<i class="fas fa-check-double"></i> DONE',
+        'rejected': '<i class="fas fa-times"></i> Declined',
+        'skipped': '<i class="fas fa-history"></i> Expired'
+    };
+    return examiners.map(ex => `<span class="badge badge-${ex.status}" title="${ex.email}">${statusLabels[ex.status] || ex.status}</span>`).join(' ');
 }
 
 // Custom Modal Confirmation
@@ -540,13 +552,22 @@ function renderExaminerTable(student) {
             lastSentStr = d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
         }
 
+        const statusLabels = {
+            'pending': 'Pending',
+            'active': 'Invited',
+            'acknowledged': 'Accepted',
+            'submitted': 'Done',
+            'rejected': 'Declined',
+            'skipped': 'Expired'
+        };
+
         tr.innerHTML = `
             <td style="text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
                 <div style="font-weight:600" title="${ex.name}">${ex.name}</div>
                 <div style="font-size:0.75rem; color:var(--text-muted)" title="${ex.email}">${ex.email} (${ex.country})</div>
             </td>
             <td style="text-align:left;">${ex.priority}</td>
-            <td style="text-align:left;"><span class="badge badge-${ex.status}">${ex.status}</span></td>
+            <td style="text-align:left;"><span class="badge badge-${ex.status}">${statusLabels[ex.status] || ex.status}</span></td>
             <td style="text-align:left;">${ex.sent_count} / 3</td>
             <td style="text-align:left; font-size: 0.8rem; color: var(--text-muted)">${lastSentStr}</td>
             <td style="text-align:left;">
@@ -556,15 +577,21 @@ function renderExaminerTable(student) {
                             ${globalAccounts.map(a => `<option value="${a.id}" ${ex.outlook_account_id == a.id ? 'selected' : ''}>${a.email}</option>`).join('')}
                         </select>
                         <button class="btn" 
-                                style="padding: 0.35rem 0.75rem; font-size: 0.8rem; display: flex; align-items: center; gap: 5px; justify-content: center; width: 100%;
-                                       background: ${isActive ? 'rgba(245, 158, 11, 0.1)' : 'var(--primary)'}; 
-                                       border: 1px solid ${isActive ? 'rgba(245, 158, 11, 0.5)' : 'transparent'}; 
-                                       color: ${isActive ? '#fbbf24' : 'white'};"
-                                onclick="triggerEmail(${ex.id}, null)">
+                                 style="padding: 0.35rem 0.75rem; font-size: 0.8rem; display: flex; align-items: center; gap: 5px; justify-content: center; width: 100%;
+                                        background: ${isActive ? 'rgba(245, 158, 11, 0.1)' : 'var(--primary)'}; 
+                                        border: 1px solid ${isActive ? 'rgba(245, 158, 11, 0.5)' : 'transparent'}; 
+                                        color: ${isActive ? '#fbbf24' : 'white'};"
+                                 onclick="triggerEmail(${ex.id}, null)">
                             <i class="fas ${isActive ? 'fa-redo' : 'fa-paper-plane'}"></i> ${isActive ? 'Re-send' : 'Invite'}
                         </button>
                     </div>
-                ` : '<span style="font-size:0.8rem; color:var(--text-muted)">Process Finished</span>'}
+                ` : (ex.status === 'submitted' ? `
+                    <button class="btn" style="width: 100%; background:rgba(16, 185, 129, 0.1); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.2);" onclick="viewReport(${ex.id})">
+                        <i class="fas fa-file-alt"></i> View Report
+                    </button>
+                ` : (ex.status === 'acknowledged' ? 
+                    '<span style="font-size:0.8rem; color: #38bdf8; font-weight:600"><i class="fas fa-hourglass-half"></i> Awaiting Report</span>' :
+                    '<span style="font-size:0.8rem; color:var(--text-muted)">Process Finished</span>'))}
             </td>
         `;
         tbody.appendChild(tr);
@@ -624,6 +651,7 @@ async function handleManualSave() {
     const data = {
         student_name: document.getElementById('manualName').value,
         student_id: document.getElementById('manualRoll').value,
+        thesis_title: document.getElementById('manualThesisTitle').value,
         department: document.getElementById('manualDept').value,
         thesis_submission_date: document.getElementById('manualThesisDate').value || null,
         synopsis_seminar_date: document.getElementById('manualSynopsisDate').value || null,
@@ -747,6 +775,7 @@ function openEditStudentModal(id) {
     activeEditStudentId = id;
     document.getElementById('editRoll').value = s.roll_no;
     document.getElementById('editName').value = s.name;
+    document.getElementById('editThesisTitle').value = s.thesis_title || '';
     document.getElementById('editDept').value = s.department;
     document.getElementById('editThesisDate').value = s.thesis_submission_date || '';
     document.getElementById('editSynopsisDate').value = s.synopsis_seminar_date || '';
@@ -807,6 +836,7 @@ function openEditStudentModal(id) {
 async function updateStudent() {
     const roll = document.getElementById('editRoll').value;
     const name = document.getElementById('editName').value;
+    const thesisTitle = document.getElementById('editThesisTitle').value;
     const dept = document.getElementById('editDept').value;
     const thesisDate = document.getElementById('editThesisDate').value || null;
     const synopsisDate = document.getElementById('editSynopsisDate').value || null;
@@ -838,6 +868,7 @@ async function updateStudent() {
             body: JSON.stringify({ 
                 roll_no: roll, 
                 name: name, 
+                thesis_title: thesisTitle,
                 department: dept,
                 thesis_submission_date: thesisDate,
                 synopsis_seminar_date: synopsisDate,
@@ -892,6 +923,60 @@ async function deleteStudent(id) {
     } catch (e) {
         alert("Failed to delete student. Ensure the backend server was restarted to apply new changes.");
         console.error(e);
+    }
+}
+
+async function viewReport(examinerId) {
+    try {
+        const res = await fetch(`${API_BASE}/examiner-submission/${examinerId}`);
+        const data = await res.json();
+        if (!data) return showToast("Report not found", "error");
+
+        const recommendations = {
+            1: "Thesis commended as is",
+            2: "Thesis commended with suggestions",
+            3: "Revision Required",
+            4: "Not Acceptable"
+        };
+
+        const container = document.getElementById('reportContent');
+        container.innerHTML = `
+            <div style="background:rgba(255,255,255,0.02); padding:1.5rem; border-radius:1rem; border:1px solid var(--border)">
+                <h4 style="color:var(--accent); margin-bottom:1rem; font-size:0.9rem; text-transform:uppercase;">Overall Recommendation</h4>
+                <div style="font-size:1.1rem; font-weight:700; color:var(--success)">
+                    ${recommendations[data.recommendation]}
+                </div>
+            </div>
+
+            <div style="background:rgba(255,255,255,0.02); padding:1.5rem; border-radius:1rem; border:1px solid var(--border)">
+                <h4 style="color:var(--accent); margin-bottom:1rem; font-size:0.9rem; text-transform:uppercase;">Best Thesis Nomination</h4>
+                <div style="font-weight:600; margin-bottom:0.5rem">
+                    ${data.is_best_thesis_nominated ? '✅ YES' : '❌ NO'}
+                </div>
+                ${data.best_thesis_justification ? `<p style="color:var(--text-muted); font-size:0.9rem; white-space:pre-wrap;">${data.best_thesis_justification}</p>` : ''}
+            </div>
+
+            <div style="background:rgba(255,255,255,0.02); padding:1.5rem; border-radius:1rem; border:1px solid var(--border)">
+                <h4 style="color:var(--accent); margin-bottom:1rem; font-size:0.9rem; text-transform:uppercase;">Detailed Report</h4>
+                <p style="white-space:pre-wrap; color:var(--text-main); font-size:1rem; line-height:1.7;">${data.detailed_report}</p>
+            </div>
+
+            <div style="background:rgba(255,255,255,0.02); padding:1.5rem; border-radius:1rem; border:1px solid var(--border)">
+                <h4 style="color:var(--accent); margin-bottom:1rem; font-size:0.9rem; text-transform:uppercase;">Bank Account Details</h4>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; font-size:0.9rem;">
+                    <div><span style="color:var(--text-muted)">Holder:</span> ${data.account_holder_name}</div>
+                    <div><span style="color:var(--text-muted)">Bank:</span> ${data.bank_name}</div>
+                    <div><span style="color:var(--text-muted)">Acc No:</span> ${data.account_no}</div>
+                    <div><span style="color:var(--text-muted)">IFSC:</span> ${data.ifsc_code}</div>
+                    <div><span style="color:var(--text-muted)">PAN:</span> ${data.pan_no || 'N/A'}</div>
+                    <div style="grid-column: 1 / -1"><span style="color:var(--text-muted)">Address:</span> ${data.bank_address}</div>
+                </div>
+            </div>
+        `;
+
+        showModal('reportModal');
+    } catch (e) {
+        showToast("Error loading report", "error");
     }
 }
 
@@ -956,6 +1041,10 @@ function injectGlobalModals() {
                             <div class="form-group">
                                 <label>Full Name</label>
                                 <input type="text" id="manualName" placeholder="Enter student's full name">
+                            </div>
+                            <div class="form-group">
+                                <label>Thesis Title</label>
+                                <input type="text" id="manualThesisTitle" placeholder="The Complete Title of the PhD Thesis">
                             </div>
                             <div class="grid-2">
                                 <div class="form-group">
@@ -1096,6 +1185,10 @@ function injectGlobalModals() {
                                 <label>Full Name</label>
                                 <input type="text" id="editName" placeholder="Full Name">
                             </div>
+                            <div class="form-group">
+                                <label>Thesis Title</label>
+                                <input type="text" id="editThesisTitle" placeholder="The Complete Title of the PhD Thesis">
+                            </div>
                             <div class="grid-2">
                                 <div class="form-group">
                                     <label>Roll Number</label>
@@ -1232,6 +1325,17 @@ function injectGlobalModals() {
                 <div style="display: flex; gap: 1rem; justify-content: center;">
                     <button class="btn" style="background: rgba(255,255,255,0.1)" onclick="handleConfirm(false)">Cancel</button>
                     <button class="btn btn-primary" onclick="handleConfirm(true)">Confirm</button>
+                </div>
+            </div>
+        <!-- Report Modal -->
+        <div id="reportModal" class="modal-overlay" onclick="if(event.target === this) closeModal('reportModal')">
+            <div class="modal" style="width: 800px; max-height: 90vh; overflow-y: auto;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2rem; border-bottom: 1px solid var(--border); padding-bottom: 1rem;">
+                    <h3><i class="fas fa-file-contract" style="color:var(--success)"></i>&nbsp; Examiner Evaluation Report</h3>
+                    <button class="close-btn" onclick="closeModal('reportModal')">&times;</button>
+                </div>
+                <div id="reportContent" style="display: flex; flex-direction: column; gap: 2rem;">
+                    <!-- Content will be injected here -->
                 </div>
             </div>
         </div>

@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhD Thesis Evaluation Portal - IIT Guwahati</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: rgba(255,255,255,0.1);
+            --success: #10b981;
+            --error: #ef4444;
+            --accent: #8b5cf6;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        .header img {
+            width: 80px;
+            margin-bottom: 1rem;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            background: linear-gradient(to right, #fff, var(--text-muted));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 1.5rem;
+            padding: 2.5rem;
+            border: 1px solid var(--border);
+            margin-bottom: 2rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+            color: var(--accent);
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 180px 1fr;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .info-label {
+            color: var(--text-muted);
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .info-value {
+            font-weight: 600;
+        }
+
+        .doc-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .doc-btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border);
+            padding: 1rem;
+            border-radius: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            text-decoration: none;
+            color: var(--text-main);
+            transition: all 0.3s ease;
+        }
+
+        .doc-btn:hover {
+            background: rgba(139, 92, 246, 0.1);
+            border-color: var(--accent);
+            transform: translateY(-2px);
+        }
+
+        .doc-btn i {
+            font-size: 1.5rem;
+            color: var(--error);
+        }
+
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .option-group {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .option-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            padding: 1.25rem;
+            border-radius: 1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            transition: all 0.2s;
+        }
+
+        .option-card:hover {
+            background: rgba(255,255,255,0.05);
+        }
+
+        .option-card input {
+            margin-top: 0.4rem;
+            transform: scale(1.2);
+        }
+
+        .option-card.selected {
+            border-color: var(--primary);
+            background: rgba(79, 70, 229, 0.1);
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        textarea, input[type="text"] {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid var(--border);
+            border-radius: 0.75rem;
+            padding: 1rem;
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus, input[type="text"]:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .bank-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        .submit-btn {
+            background: var(--primary);
+            color: white;
+            padding: 1.25rem;
+            border: none;
+            border-radius: 1rem;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.3);
+        }
+
+        .submit-btn:hover {
+            background: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 20px 25px -5px rgba(79, 70, 229, 0.4);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .word-count {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-align: right;
+            margin-top: 0.5rem;
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 600px) {
+            .info-grid, .bank-grid { grid-template-columns: 1fr; }
+            .card { padding: 1.5rem; }
+        }
+
+        .success-overlay {
+            display: none;
+            position: fixed;
+            top:0; left:0; right:0; bottom:0;
+            background: var(--bg);
+            z-index: 1000;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <i class="fas fa-university" style="font-size: 3rem; margin-bottom: 1rem; color: var(--primary)"></i>
+            <h1>IIT Guwahati - Thesis Evaluation</h1>
+        </div>
+
+        <div class="card">
+            <h2 class="section-title"><i class="fas fa-user-graduate"></i> Candidate Information</h2>
+            <div class="info-grid">
+                <div class="info-label">Name:</div>
+                <div class="info-value">{{STUDENT_NAME}}</div>
+                
+                <div class="info-label">Roll Number:</div>
+                <div class="info-value">{{ROLL_NO}}</div>
+                
+                <div class="info-label">Department:</div>
+                <div class="info-value">{{DEPT}}</div>
+                
+                <div class="info-label">Thesis Title:</div>
+                <div class="info-value">{{THESIS_TITLE}}</div>
+            </div>
+
+            <h2 class="section-title"><i class="fas fa-file-pdf"></i> Download Documents</h2>
+            <div class="doc-list">
+                <a href="{{THESIS_URL}}" target="_blank" class="doc-btn">
+                    <i class="fas fa-file-pdf"></i>
+                    <div>
+                        <div style="font-weight: 600;">Main Thesis</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">PDF Document</div>
+                    </div>
+                </a>
+                <a href="{{SYNOPSIS_URL}}" target="_blank" class="doc-btn">
+                    <i class="fas fa-file-pdf"></i>
+                    <div>
+                        <div style="font-weight: 600;">Synopsis</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">PDF Document</div>
+                    </div>
+                </a>
+                <a href="{{PLAGIARISM_URL}}" target="_blank" class="doc-btn">
+                    <i class="fas fa-shield-halved"></i>
+                    <div>
+                        <div style="font-weight: 600;">Plagiarism Report</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">Verification File</div>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <div class="card">
+            <form id="evaluationForm">
+                <input type="hidden" name="token" value="{{EXAMINER_TOKEN}}">
+                
+                <div>
+                    <h2 class="section-title"><i class="fas fa-clipboard-check"></i> Overall Recommendation</h2>
+                    <div class="option-group">
+                        <label class="option-card">
+                            <input type="radio" name="recommendation" value="1" required>
+                            <div>
+                                <strong>Category 1</strong>
+                                <p style="font-size: 0.85rem; margin-top: 0.2rem;">The thesis in its present form is commended for the award of the Ph.D. degree.</p>
+                            </div>
+                        </label>
+                        <label class="option-card">
+                            <input type="radio" name="recommendation" value="2">
+                            <div>
+                                <strong>Category 2</strong>
+                                <p style="font-size: 0.85rem; margin-top: 0.2rem;">The thesis is commended for the award of the Ph.D. degree. Suggestions for improvement may be considered at the viva voce. Revised thesis need not be sent to me.</p>
+                            </div>
+                        </label>
+                        <label class="option-card">
+                            <input type="radio" name="recommendation" value="3">
+                            <div>
+                                <strong>Category 3</strong>
+                                <p style="font-size: 0.85rem; margin-top: 0.2rem;">The thesis should be revised. I would like to see the revised thesis before I give further recommendations.</p>
+                            </div>
+                        </label>
+                        <label class="option-card">
+                            <input type="radio" name="recommendation" value="4">
+                            <div>
+                                <strong>Category 4</strong>
+                                <p style="font-size: 0.85rem; margin-top: 0.2rem;">The thesis is not acceptable for the award of the Ph.D. degree.</p>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <h2 class="section-title"><i class="fas fa-award"></i> Best Ph.D. Thesis Nomination</h2>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">At IIT Guwahati, theses are considered for the award of “Best Ph.D. thesis”.</p>
+                    <div style="display: flex; gap: 2rem; margin-bottom: 1rem;">
+                        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                            <input type="radio" name="is_best_thesis_nominated" value="true"> Yes
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                            <input type="radio" name="is_best_thesis_nominated" value="false" checked> No
+                        </label>
+                    </div>
+                    <div id="nominationJustification" style="display: none;">
+                        <label>Justification for Best Thesis nomination</label>
+                        <textarea name="best_thesis_justification" placeholder="Please explain why this thesis deserves the Best Ph.D. Thesis award..."></textarea>
+                    </div>
+                </div>
+
+                <div>
+                    <h2 class="section-title"><i class="fas fa-file-alt"></i> Detailed Evaluation Report</h2>
+                    <label>Please provide your detailed report (Minimum 100 words)</label>
+                    <textarea id="detailedReport" name="detailed_report" style="height: 300px;" placeholder="Write your comprehensive evaluation here..."></textarea>
+                    <div class="word-count" id="reportCount">0 words / Min 100 required</div>
+                </div>
+
+                <div>
+                    <h2 class="section-title"><i class="fas fa-credit-card"></i> Bank Details for Remuneration</h2>
+                    <div class="bank-grid">
+                        <div class="form-group">
+                            <label>Account Holder Name</label>
+                            <input type="text" name="account_holder_name" placeholder="Name as per Bank" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Bank Name</label>
+                            <input type="text" name="bank_name" placeholder="Full Bank Name" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Account Number</label>
+                            <input type="text" name="account_no" placeholder="Bank Account Number" required>
+                        </div>
+                        <div class="form-group">
+                            <label>IFSC / SWIFT Code</label>
+                            <input type="text" name="ifsc_code" placeholder="IFSC for India, SWIFT for Foreign" required>
+                        </div>
+                        <div class="form-group">
+                            <label>PAN Number (For Indian Examiners)</label>
+                            <input type="text" name="pan_no" placeholder="PAN Number">
+                        </div>
+                        <div class="form-group">
+                            <label>Bank Branch Address</label>
+                            <input type="text" name="bank_address" placeholder="Full Branch Address" required>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="submit-btn" id="submitBtn">Submit Final Evaluation</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="success-overlay" id="successOverlay">
+        <i class="fas fa-check-circle" style="font-size: 5rem; color: var(--success); margin-bottom: 2rem;"></i>
+        <h1>Thank You, Professor!</h1>
+        <p style="color: var(--text-muted); max-width: 400px; margin-top: 1rem;">Your evaluation report and bank details have been successfully submitted to IIT Guwahati.</p>
+        <p style="color: var(--text-muted); margin-top: 1rem;">You can now close this window.</p>
+    </div>
+
+    <script>
+        const form = document.getElementById('evaluationForm');
+        const report = document.getElementById('detailedReport');
+        const reportCount = document.getElementById('reportCount');
+        const nominationSection = document.getElementById('nominationJustification');
+        const bestThesisRadios = document.getElementsByName('is_best_thesis_nominated');
+
+        // Best Thesis Toggle
+        bestThesisRadios.forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                nominationSection.style.display = e.target.value === 'true' ? 'block' : 'none';
+                if (e.target.value === 'true') {
+                    nominationSection.querySelector('textarea').required = true;
+                } else {
+                    nominationSection.querySelector('textarea').required = false;
+                }
+            });
+        });
+
+        // Word count validation
+        report.addEventListener('input', () => {
+            const words = report.value.trim() ? report.value.trim().split(/\s+/).length : 0;
+            reportCount.innerText = `${words} words / Min 100 required`;
+            reportCount.style.color = words >= 100 ? 'var(--success)' : 'var(--error)';
+        });
+
+        // Highlight selected radio
+        document.querySelectorAll('input[name="recommendation"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                document.querySelectorAll('.option-card').forEach(card => card.classList.remove('selected'));
+                this.parentElement.classList.add('selected');
+            });
+        });
+
+        // Handle empty document links
+        document.querySelectorAll('.doc-btn').forEach(btn => {
+            if (btn.getAttribute('href') === '#' || !btn.getAttribute('href')) {
+                btn.style.opacity = '0.4';
+                btn.style.pointerEvents = 'none';
+                btn.querySelector('div div:last-child').innerText = 'Not yet uploaded';
+            }
+        });
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const words = report.value.trim() ? report.value.trim().split(/\s+/).length : 0;
+            if (words < 100) {
+                alert("Your detailed report must be at least 100 words long.");
+                return;
+            }
+
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true;
+            btn.innerText = "Submitting...";
+
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData.entries());
+            data.recommendation = parseInt(data.recommendation);
+            data.is_best_thesis_nominated = data.is_best_thesis_nominated === 'true';
+
+            try {
+                const res = await fetch('/api/public/submit-evaluation', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (res.ok) {
+                    document.getElementById('successOverlay').style.display = 'flex';
+                    window.scrollTo(0,0);
+                } else {
+                    alert("Failed to submit evaluation. Please check the form and try again.");
+                    btn.disabled = false;
+                    btn.innerText = "Submit Final Evaluation";
+                }
+            } catch (err) {
+                alert("Network error. Please check your connection.");
+                btn.disabled = false;
+                btn.innerText = "Submit Final Evaluation";
+            }
+        });
+    </script>
+</body>
+</html>

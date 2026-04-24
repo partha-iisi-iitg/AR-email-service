@@ -1,7 +1,10 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from app.database import get_db_connection
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from app.services.reminder_service import trigger_rotation
+from app.services.email_service import send_email, generate_portal_link_email
+import os
+import json
 
 router = APIRouter()
 
@@ -52,7 +55,7 @@ async def acknowledge_receipt(token: str):
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
     try:
-        cursor.execute("SELECT id, name, status FROM examiners WHERE acknowledgment_token = %s", (token,))
+        cursor.execute("SELECT id, name, email, status FROM examiners WHERE acknowledgment_token = %s", (token,))
         examiner = cursor.fetchone()
         
         if not examiner:
@@ -76,17 +79,33 @@ async def acknowledge_receipt(token: str):
         cursor.execute("INSERT INTO audit_logs (examiner_id, action, details) VALUES (%s, %s, %s)", (examiner['id'], 'acknowledged', 'Examiner accepted via link'))
         
         cursor.execute("SELECT name FROM students WHERE id = (SELECT student_id FROM examiners WHERE id = %s)", (examiner['id'],))
-        s_name = cursor.fetchone()['name']
+        student = cursor.fetchone()
+        s_name = student['name']
         cursor.execute("INSERT INTO notifications (type, student_name, examiner_name, message) VALUES (%s, %s, %s, %s)", 
-                       ('accepted', s_name, examiner['name'], f"Prof. {examiner['name']} acknowledged the invitation for {s_name}."))
+                       ('accepted', s_name, examiner['name'], f"Prof. {examiner['name']} accepted the invitation for {s_name}."))
         
+        # Trigger Follow-up Email with Portal Link
+        try:
+            cursor.execute("SELECT o.* FROM outlook_accounts o JOIN examiners e ON e.outlook_account_id = o.id WHERE e.id = %s", (examiner['id'],))
+            acc = cursor.fetchone()
+            if acc:
+                app_url = os.getenv("APP_URL", "http://localhost:8000")
+                portal_url = f"{app_url}/api/public/examine/{token}"
+                subject, body = generate_portal_link_email(examiner['name'], s_name, portal_url)
+                if send_email(examiner['email'], subject, body, acc):
+                    cursor.execute("INSERT INTO notifications (type, student_name, examiner_name, message) VALUES (%s, %s, %s, %s)", 
+                                   ('info', s_name, examiner['name'], f"Thesis portal link automatically sent to Prof. {examiner['name']}."))
+        except Exception as email_err:
+            print(f"FAILED TO SEND PORTAL LINK: {email_err}")
+
         conn.commit()
         return HTMLResponse(content=f"""
         <html>{PUBLIC_STYLE}<body>
             <div class='card success'>
                 <div class='icon'>✅</div>
                 <h1>Success!</h1>
-                <p>Dear Prof. {examiner['name']}, your acknowledgment has been successfully recorded. We appreciate your prompt response.</p>
+                <p>Dear Prof. {examiner['name']}, your acceptance has been successfully recorded. We appreciate your prompt response.</p>
+                <p>A second email has been sent to you with the link to download the thesis documents and submit your evaluation report.</p>
                 <div class='divider'></div>
                 <div class='footer-text'>Academic Research | IIT Guwahati</div>
             </div>
@@ -131,6 +150,87 @@ async def reject_invitation(token: str):
             </div>
         </body></html>
         """)
+    except Exception as e:
+        conn.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cursor.close()
+        conn.close()
+
+@router.get("/examine/{token}", response_class=HTMLResponse)
+async def examiner_portal(token: str):
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute("""
+            SELECT e.id as examiner_id, e.name as examiner_name, e.email as examiner_email, 
+                   s.name as student_name, s.roll_no, s.department, s.thesis_title,
+                   s.thesis_file, s.synopsis_file, s.plagiarism_file
+            FROM examiners e 
+            JOIN students s ON e.student_id = s.id 
+            WHERE e.acknowledgment_token = %s AND e.status = 'acknowledged'
+        """, (token,))
+        data = cursor.fetchone()
+        
+        if not data:
+            return HTMLResponse(content="<html><body><h1>Link Invalid or Access Denied</h1></body></html>")
+
+        # Create download links
+        # Files are stored as 'uploads/roll_no/filename'
+        thesis_url = f"/{data['thesis_file']}" if data['thesis_file'] else "#"
+        synopsis_url = f"/{data['synopsis_file']}" if data['synopsis_file'] else "#"
+        plagiarism_url = f"/{data['plagiarism_file']}" if data['plagiarism_file'] else "#"
+
+        with open("static/examine.html", "r") as f:
+            html_content = f.read()
+            html_content = html_content.replace("{{EXAMINER_TOKEN}}", token)
+            html_content = html_content.replace("{{STUDENT_NAME}}", data['student_name'])
+            html_content = html_content.replace("{{ROLL_NO}}", data['roll_no'])
+            html_content = html_content.replace("{{DEPT}}", data['department'])
+            html_content = html_content.replace("{{THESIS_TITLE}}", data['thesis_title'] or "N/A")
+            html_content = html_content.replace("{{THESIS_URL}}", thesis_url)
+            html_content = html_content.replace("{{SYNOPSIS_URL}}", synopsis_url)
+            html_content = html_content.replace("{{PLAGIARISM_URL}}", plagiarism_url)
+            
+        return HTMLResponse(content=html_content)
+    finally:
+        cursor.close()
+        conn.close()
+
+@router.post("/submit-evaluation")
+async def submit_evaluation(data: dict):
+    token = data.get('token')
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute("SELECT id, student_id FROM examiners WHERE acknowledgment_token = %s", (token,))
+        ex = cursor.fetchone()
+        if not ex: raise HTTPException(status_code=400, detail="Invalid token")
+
+        cursor.execute("""
+            INSERT INTO examiner_submissions (
+                examiner_id, recommendation, is_best_thesis_nominated, 
+                best_thesis_justification, detailed_report, account_holder_name,
+                bank_name, account_no, ifsc_code, pan_no, bank_address
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        """, (
+            ex['id'], data['recommendation'], data['is_best_thesis_nominated'],
+            data.get('best_thesis_justification'), data['detailed_report'],
+            data['account_holder_name'], data['bank_name'], data['account_no'],
+            data['ifsc_code'], data['pan_no'], data['bank_address']
+        ))
+        
+        # Mark examiner as 'submitted'
+        cursor.execute("UPDATE examiners SET status = 'submitted' WHERE id = %s", (ex['id'],))
+        
+        # Add Notification for Report Submission
+        cursor.execute("SELECT name FROM students WHERE id = %s", (ex['student_id'],))
+        s_name = cursor.fetchone()['name']
+        cursor.execute("INSERT INTO notifications (type, student_name, examiner_name, message) VALUES (%s, %s, %s, %s)", 
+                       ('success', s_name, 'Thesis Portal', f"FINAL REPORT SUBMITTED by Prof. {data.get('account_holder_name', 'Examiner')} for {s_name}."))
+        
+        conn.commit()
+        return {"status": "success"}
     except Exception as e:
         conn.rollback()
         raise HTTPException(status_code=500, detail=str(e))

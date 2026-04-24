@@ -76,3 +76,38 @@ def generate_reminder_email(examiner_name, student_name, roll_no, acknowledgment
     """
     
     return subject, body.strip()
+
+def generate_portal_link_email(examiner_name, student_name, portal_url):
+    subject = f"Thesis Documents & Evaluation Link - {student_name}"
+    
+    body = f"""
+    <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px;">
+        <p>Dear Prof. {examiner_name},</p>
+        
+        <p>Thank you for accepting the invitation to evaluate the PhD thesis of <b>{student_name}</b>.</p>
+
+        <p>You can now access the thesis, synopsis, and plagiarism report, and submit your evaluation report through the secure link below:</p>
+
+        <div style="margin: 25px 0;">
+            <a href="{portal_url}" style="background: #4f46e5; color: white; padding: 12px 25px; text-decoration: none; border-radius: 6px; display: inline-block; font-weight: bold;">
+                Access Evaluation Portal
+            </a>
+        </div>
+
+        <p>This portal will allow you to:</p>
+        <ul>
+            <li>Download the Thesis, Synopsis, and Plagiarism report.</li>
+            <li>Submit your detailed evaluation and recommendation.</li>
+            <li>Provide your bank details for honorarium processing.</li>
+        </ul>
+
+        <p>We appreciate your valuable contribution to the research standards at IIT Guwahati.</p>
+
+        <div style="margin-top: 30px; border-top: 1px solid #eee; padding-top: 20px; font-size: 0.9em; color: #666;">
+            <b>Academic Research</b><br>
+            Indian Institute of Technology Guwahati<br>
+            <a href="mailto:phd_thesis@iitg.ac.in">phd_thesis@iitg.ac.in</a>
+        </div>
+    </div>
+    """
+    return subject, body.strip()

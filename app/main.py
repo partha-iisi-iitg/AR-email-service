@@ -45,6 +45,7 @@ app.include_router(public.router, prefix="/api/public", tags=["public"])
 app.include_router(admin.router, prefix="/api/admin", tags=["admin"], dependencies=[Depends(get_admin_user)])
 
 # Mount static files
+app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 app.mount("/", StaticFiles(directory="static", html=True), name="static")
 
 # Scheduler
