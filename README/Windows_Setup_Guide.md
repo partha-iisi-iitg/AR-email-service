@@ -80,16 +80,26 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 The app will be available at `http://localhost:8000`.
 
-### Option B: Automatic Startup (Batch Script)
-Create a file named `start_app.bat` in the root:
-```batch
-@echo off
-cd /d %~dp0
-call venv\Scripts\activate
-uvicorn app.main:app --host 0.0.0.0 --port 8000
-pause
-```
-You can create a shortcut to this file on your Desktop or place it in the Windows **Startup** folder (`shell:startup`) to run it automatically on login.
+### Option B: Automatic Startup & Hourly Reminders (Task Scheduler)
+To ensure the system is always running and checking reminders:
+1. Create a file named `start_app.bat` in the root:
+   ```batch
+   @echo off
+   cd /d %~dp0
+   call venv\Scripts\activate
+   uvicorn app.main:app --host 0.0.0.0 --port 8000
+   ```
+2. Open **Task Scheduler** and "Create Basic Task".
+3. Name it `PhD System Startup`.
+4. Trigger: **When I log on**.
+5. Action: **Start a program** -> Browse and select `start_app.bat`.
+6. To run reminders hourly, create a **second task**:
+   *   Name: `PhD Reminder Engine`.
+   *   Trigger: **Daily**, set "Repeat task every: **1 hour**".
+   *   Action: **Start a program**.
+   *   Program: `python.exe` (path to your venv).
+   *   Arguments: `-c "from app.services.reminder_service import check_reminders; check_reminders()"`
+   *   Start in: Full path to your project folder.
 
 ---
 

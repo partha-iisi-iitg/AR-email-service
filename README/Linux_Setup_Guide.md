@@ -96,9 +96,9 @@ nohup venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 > app.log 2>&1 &
 Enable the "Intelligent Rotation" engine to monitor response times by configuring a system cron job.
 
 1. Open the crontab editor: `crontab -e`
-2. Append the following entry to trigger the reminder engine daily (e.g., at 09:00 AM):
+2. Append the following entry to trigger the reminder engine **every hour** (at minute 0):
    ```text
-   0 9 * * * cd /path/to/app && /path/to/venv/bin/python -c "from app.services.reminder_service import check_reminders; check_reminders()"
+   0 * * * * cd /path/to/app && /path/to/venv/bin/python -c "from app.services.reminder_service import check_reminders; check_reminders()"
    ```
 
 ---

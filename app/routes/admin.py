@@ -23,6 +23,16 @@ async def heartbeat():
         print(f"Heartbeat DB Error: {e}")
         raise HTTPException(status_code=503, detail="Database service is unreachable")
 
+@router.post("/trigger-reminders")
+async def trigger_reminders():
+    from app.services.reminder_service import check_reminders
+    try:
+        check_reminders()
+        return {"status": "success", "message": "Manual reminder engine completed successfully."}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.get("/env-config")
 async def get_env_config():
     config = {}

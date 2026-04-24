@@ -193,9 +193,14 @@
                         </div>
                     </div>
 
-                    <button class="force-btn" id="forceBtn" onclick="manualCheck()">
-                        <i class="fas fa-sync-alt"></i> Check Status Now
-                    </button>
+                    <div style="display:flex; gap:1rem; width: 100%;">
+                        <button class="force-btn" id="forceBtn" onclick="manualCheck()" style="flex:1">
+                            <i class="fas fa-sync-alt"></i> Check Status Now
+                        </button>
+                        <button class="force-btn" id="triggerBtn" onclick="manualTriggerReminders()" style="flex:1; background: var(--primary); border-color: var(--primary);">
+                            <i class="fas fa-paper-plane"></i> Run Reminder Engine
+                        </button>
+                    </div>
 
                     <div class="logs-section" id="heartbeatLogs">
                         <div class="log-entry">
@@ -262,6 +267,32 @@
                 btn.disabled = false;
                 btn.innerHTML = '<i class="fas fa-sync-alt"></i> Check Status Now';
             }, 1000);
+        }
+
+        async function manualTriggerReminders() {
+            const btn = document.getElementById('triggerBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+            
+            try {
+                const res = await fetch(`${API_BASE_ADMIN}/trigger-reminders`, { method: 'POST' });
+                const data = await res.json();
+                
+                if (res.ok) {
+                    addLog('Success', 'Manual reminder engine completed. Check notifications for details.');
+                    if (window.showToast) showToast(data.message, 'success');
+                    else alert(data.message);
+                } else {
+                    throw new Error(data.detail || 'Internal server error during reminder check.');
+                }
+            } catch (err) {
+                addLog('Error', `Manual Trigger failed: ${err.message}`);
+                if (window.showToast) showToast('Failed to run reminder engine', 'error');
+                else alert('Failed to run reminder engine');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-paper-plane"></i> Run Reminder Engine';
+            }
         }
 
 
