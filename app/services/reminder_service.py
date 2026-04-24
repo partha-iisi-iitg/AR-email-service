@@ -62,7 +62,10 @@ def check_reminders():
                      pass
         
         # 2. Handle 'Skipped' logic
-        cursor.execute("SELECT id, name, student_id FROM examiners WHERE status = 'active' AND sent_count >= %s AND last_sent_at <= %s", (max_reminders, interval_ago))
+        # If interval_days is 0, we use a very small buffer to avoid microsecond racing in the same run
+        buffer_ago = datetime.now() - timedelta(seconds=1) if interval_days == 0 else interval_ago
+        
+        cursor.execute("SELECT id, name, student_id FROM examiners WHERE status = 'active' AND sent_count >= %s AND last_sent_at <= %s", (max_reminders, buffer_ago))
         skipping = cursor.fetchall()
         for s in skipping:
             cursor.execute("SELECT name FROM students WHERE id = %s", (s['student_id'],))
@@ -76,12 +79,9 @@ def check_reminders():
             UPDATE examiners e
             SET status = 'skipped'
             WHERE status = 'active' AND sent_count >= %s AND last_sent_at <= %s
-        """, (max_reminders, interval_ago))
+        """, (max_reminders, buffer_ago))
         
-        # 3. Handle rotation: If an examiner is 'skipped', find the next one in priority for that category
-        # This requires finding students who need more 'active' examiners.
-        # Logic: count active/acknowledged for each category. If < 2, pick next pending.
-        
+        # 3. Handle rotation
         cursor.execute("SELECT id FROM students")
         student_ids = [row['id'] for row in cursor.fetchall()]
         
@@ -96,12 +96,17 @@ def check_reminders():
     finally:
         cursor.close()
         conn.close()
+
 def trigger_rotation(sid, is_indian, cursor):
     # Get required count for this category
     required_count = int(os.getenv("REQUIRED_INDIAN_EXAMINERS", 1)) if is_indian else int(os.getenv("REQUIRED_FOREIGN_EXAMINERS", 1))
 
-    # Count how many are currently Acknowledged
-    cursor.execute("SELECT COUNT(*) as count FROM examiners WHERE student_id = %s AND is_indian = %s AND status = 'acknowledged'", (sid, is_indian))
+    # Count how many are currently Acknowledged OR Submitted
+    cursor.execute("""
+        SELECT COUNT(*) as count FROM examiners 
+        WHERE student_id = %s AND is_indian = %s 
+        AND status IN ('acknowledged', 'submitted')
+    """, (sid, is_indian))
     acknowledged_count = cursor.fetchone()['count']
 
     # Count how many are currently Active (emails sent, waiting for reply)
