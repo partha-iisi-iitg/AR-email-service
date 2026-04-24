@@ -47,7 +47,7 @@ app.include_router(admin.router, prefix="/api/admin", tags=["admin"], dependenci
 # Mount static files
 app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 app.mount("/", StaticFiles(directory="static", html=True), name="static")
-
+app.mount("/tinymce", StaticFiles(directory="static/tinymce"), name="tinymce")
 # Scheduler
 scheduler = BackgroundScheduler()
 scheduler.add_job(check_reminders, 'interval', hours=1) # Check every hour

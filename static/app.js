@@ -111,7 +111,7 @@ function sortData(column) {
         if (column === 'indian' || column === 'foreign') {
             // Count submissions for sorting (primary) and acceptances (secondary)
             const getScore = (exs) => (exs.filter(ex => (column === 'indian' ? ex.is_indian : !ex.is_indian) && ex.status === 'submitted').length * 10) +
-                                      (exs.filter(ex => (column === 'indian' ? ex.is_indian : !ex.is_indian) && ex.status === 'acknowledged').length);
+                (exs.filter(ex => (column === 'indian' ? ex.is_indian : !ex.is_indian) && ex.status === 'acknowledged').length);
             valA = getScore(a.examiners);
             valB = getScore(b.examiners);
         }
@@ -235,6 +235,20 @@ async function updateNotificationBadge() {
 function showModal(id) {
     document.getElementById(id).style.display = 'flex';
     if (id === 'accountModal') loadAccountsList();
+    if (id === 'addStudentModal') {
+        if (tinymce.get('manualThesisTitle')) {
+            tinymce.get('manualThesisTitle').setContent('');
+        } else {
+            // Double rAF: waits for the browser to actually paint the modal
+            // before TinyMCE tries to measure the textarea dimensions.
+            requestAnimationFrame(() => requestAnimationFrame(() => initTinyMCE('#manualThesisTitle')));
+        }
+    }
+    if (id === 'editStudentModal') {
+        if (!tinymce.get('editThesisTitle')) {
+            requestAnimationFrame(() => requestAnimationFrame(() => initTinyMCE('#editThesisTitle')));
+        }
+    }
 }
 
 function closeModal(id) {
@@ -263,7 +277,7 @@ async function loadStats() {
 
         document.getElementById('statActive').innerText = active;
         document.getElementById('statAcknowledged').innerText = ack;
-        if(document.getElementById('statSubmitted')) document.getElementById('statSubmitted').innerText = sub;
+        if (document.getElementById('statSubmitted')) document.getElementById('statSubmitted').innerText = sub;
     } catch (e) {
         console.error("Failed to load stats", e);
     }
@@ -601,9 +615,9 @@ function renderExaminerTable(student) {
                     <button class="btn" style="width: 100%; background:rgba(16, 185, 129, 0.1); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.2);" onclick="viewReport(${ex.id})">
                         <i class="fas fa-file-alt"></i> View Report
                     </button>
-                ` : (ex.status === 'acknowledged' ? 
-                    '<span style="font-size:0.8rem; color: #38bdf8; font-weight:600"><i class="fas fa-hourglass-half"></i> Awaiting Report</span>' :
-                    '<span style="font-size:0.8rem; color:var(--text-muted)">Process Finished</span>'))}
+                ` : (ex.status === 'acknowledged' ?
+                '<span style="font-size:0.8rem; color: #38bdf8; font-weight:600"><i class="fas fa-hourglass-half"></i> Awaiting Report</span>' :
+                '<span style="font-size:0.8rem; color:var(--text-muted)">Process Finished</span>'))}
             </td>
         `;
         tbody.appendChild(tr);
@@ -663,7 +677,7 @@ async function handleManualSave() {
     const data = {
         student_name: document.getElementById('manualName').value,
         student_id: document.getElementById('manualRoll').value,
-        thesis_title: document.getElementById('manualThesisTitle').value,
+        thesis_title: tinymce.get('manualThesisTitle') ? tinymce.get('manualThesisTitle').getContent() : document.getElementById('manualThesisTitle').value,
         department: document.getElementById('manualDept').value,
         thesis_submission_date: document.getElementById('manualThesisDate').value || null,
         synopsis_seminar_date: document.getElementById('manualSynopsisDate').value || null,
@@ -787,7 +801,12 @@ function openEditStudentModal(id) {
     activeEditStudentId = id;
     document.getElementById('editRoll').value = s.roll_no;
     document.getElementById('editName').value = s.name;
-    document.getElementById('editThesisTitle').value = s.thesis_title || '';
+    const thesisTitle = s.thesis_title || '';
+    if (tinymce.get('editThesisTitle')) {
+        tinymce.get('editThesisTitle').setContent(thesisTitle);
+    } else {
+        document.getElementById('editThesisTitle').value = thesisTitle;
+    }
     document.getElementById('editDept').value = s.department;
     document.getElementById('editThesisDate').value = s.thesis_submission_date || '';
     document.getElementById('editSynopsisDate').value = s.synopsis_seminar_date || '';
@@ -797,7 +816,7 @@ function openEditStudentModal(id) {
     document.getElementById('editJourSub').value = s.journal_submitted || 0;
     document.getElementById('editPatentsFiled').value = s.patents_filed || 0;
     document.getElementById('editPatentsGranted').value = s.patents_granted || 0;
-    
+
     // Set file status
     const hasThesis = !!s.thesis_file;
     const hasSynopsis = !!s.synopsis_file;
@@ -805,7 +824,7 @@ function openEditStudentModal(id) {
     document.getElementById('thesisFileStatus').innerText = hasThesis ? "✓ Uploaded" : "";
     document.getElementById('synopsisFileStatus').innerText = hasSynopsis ? "✓ Uploaded" : "";
     document.getElementById('plagiarismFileStatus').innerText = hasPlagiarism ? "✓ Uploaded" : "";
-    
+
     // Reset file inputs
     document.getElementById('editThesisFile').value = '';
     document.getElementById('editSynopsisFile').value = '';
@@ -821,11 +840,11 @@ function openEditStudentModal(id) {
     examiners.forEach(ex => {
         const div = document.createElement('div');
         div.style = "display:flex; justify-content:space-between; padding:0.5rem; background:rgba(255,255,255,0.03); border-radius:4px; margin-bottom:0.4rem; font-size:0.85rem";
-        
+
         let statusBadge = `<span style="color:var(--text-muted); font-size:0.75rem">${ex.status}</span>`;
         if (ex.status === 'accepted') statusBadge = `<span style="color:var(--success); font-size:0.75rem"><i class="fas fa-check-circle"></i> Accepted</span>`;
         if (ex.status === 'rejected') statusBadge = `<span style="color:var(--error); font-size:0.75rem"><i class="fas fa-times-circle"></i> Rejected</span>`;
-        
+
         div.innerHTML = `
             <span>${ex.name} <br/> <small style="color:var(--text-muted)">${ex.email}</small></span>
             <div style="text-align:right">${statusBadge}</div>
@@ -837,7 +856,7 @@ function openEditStudentModal(id) {
 
     if (indianContainer.innerHTML === '') indianContainer.innerHTML = '<p style="font-size:0.8rem; color:var(--text-muted)">No Indian examiners yet.</p>';
     if (foreignContainer.innerHTML === '') foreignContainer.innerHTML = '<p style="font-size:0.8rem; color:var(--text-muted)">No Foreign examiners yet.</p>';
-    
+
     // Clear the "Add More" lists
     document.getElementById('editIndianList').innerHTML = '';
     document.getElementById('editForeignList').innerHTML = '';
@@ -848,7 +867,7 @@ function openEditStudentModal(id) {
 async function updateStudent() {
     const roll = document.getElementById('editRoll').value;
     const name = document.getElementById('editName').value;
-    const thesisTitle = document.getElementById('editThesisTitle').value;
+    const thesisTitle = tinymce.get('editThesisTitle') ? tinymce.get('editThesisTitle').getContent() : document.getElementById('editThesisTitle').value;
     const dept = document.getElementById('editDept').value;
     const thesisDate = document.getElementById('editThesisDate').value || null;
     const synopsisDate = document.getElementById('editSynopsisDate').value || null;
@@ -862,13 +881,13 @@ async function updateStudent() {
     const new_examiners = [];
     document.querySelectorAll('.new-indian-email').forEach((el, i) => {
         if (el.value) {
-            const name = document.querySelectorAll('.new-indian-name')[i].value || `Indian Examiner ${i+1}`;
+            const name = document.querySelectorAll('.new-indian-name')[i].value || `Indian Examiner ${i + 1}`;
             new_examiners.push({ name, email: el.value, country: 'India', is_indian: true, priority: 99 });
         }
     });
     document.querySelectorAll('.new-foreign-email').forEach((el, i) => {
         if (el.value) {
-            const name = document.querySelectorAll('.new-foreign-name')[i].value || `Foreign Examiner ${i+1}`;
+            const name = document.querySelectorAll('.new-foreign-name')[i].value || `Foreign Examiner ${i + 1}`;
             new_examiners.push({ name, email: el.value, country: 'Other', is_indian: false, priority: 99 });
         }
     });
@@ -877,9 +896,9 @@ async function updateStudent() {
         const res = await fetch(`${API_BASE}/students/${activeEditStudentId}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ 
-                roll_no: roll, 
-                name: name, 
+            body: JSON.stringify({
+                roll_no: roll,
+                name: name,
                 thesis_title: thesisTitle,
                 department: dept,
                 thesis_submission_date: thesisDate,
@@ -958,9 +977,9 @@ async function viewReport(examinerId) {
                 <h4 style="color:var(--accent); margin-bottom:1rem; font-size:0.9rem; text-transform:uppercase;">Overall Recommendation</h4>
                 <div style="display:flex; flex-direction:column; gap:0.5rem">
                     ${options.map((opt, i) => `
-                        <div style="display:flex; gap:10px; align-items:flex-start; opacity: ${data.recommendation === (i+1) ? '1' : '0.5'}">
-                            <i class="fas ${data.recommendation === (i+1) ? 'fa-check-square' : 'fa-square'}" style="color: ${data.recommendation === (i+1) ? 'var(--success)' : 'var(--text-muted)'}; margin-top:3px"></i>
-                            <span style="font-size:0.9rem; ${data.recommendation === (i+1) ? 'font-weight:700;' : ''}">${opt}</span>
+                        <div style="display:flex; gap:10px; align-items:flex-start; opacity: ${data.recommendation === (i + 1) ? '1' : '0.5'}">
+                            <i class="fas ${data.recommendation === (i + 1) ? 'fa-check-square' : 'fa-square'}" style="color: ${data.recommendation === (i + 1) ? 'var(--success)' : 'var(--text-muted)'}; margin-top:3px"></i>
+                            <span style="font-size:0.9rem; ${data.recommendation === (i + 1) ? 'font-weight:700;' : ''}">${opt}</span>
                         </div>
                     `).join('')}
                 </div>
@@ -995,7 +1014,7 @@ async function viewReport(examinerId) {
 function printReport() {
     const content = document.getElementById('reportContent').innerHTML;
     const printWindow = window.open('', '_blank', 'width=900,height=1000');
-    
+
     // Get candidate info for header
     const studentName = document.getElementById('modalStudentName').innerText;
 
@@ -1069,16 +1088,16 @@ function printReport() {
             <div class="section">
                 <div class="section-title">Overall Recommendation (Ticked as per Examiner response)</div>
                 ${[
-                    "The thesis in its present form is commended for the award of the Ph.D. degree.",
-                    "The thesis is commended for the award of the Ph.D. degree. Suggestions for improvement may be considered at the viva voce. Revised thesis need not be sent to me.",
-                    "The thesis should be revised. I would like to see the revised thesis before I give further recommendations.",
-                    "The thesis is not acceptable for the award of the Ph.D. degree."
-                ].map((opt, i) => `
+            "The thesis in its present form is commended for the award of the Ph.D. degree.",
+            "The thesis is commended for the award of the Ph.D. degree. Suggestions for improvement may be considered at the viva voce. Revised thesis need not be sent to me.",
+            "The thesis should be revised. I would like to see the revised thesis before I give further recommendations.",
+            "The thesis is not acceptable for the award of the Ph.D. degree."
+        ].map((opt, i) => `
                     <div class="recommendation-row">
-                        <div class="checkbox ${activeReportData.recommendation === (i+1) ? 'checked' : ''}">
-                            ${activeReportData.recommendation === (i+1) ? '✓' : ''}
+                        <div class="checkbox ${activeReportData.recommendation === (i + 1) ? 'checked' : ''}">
+                            ${activeReportData.recommendation === (i + 1) ? '✓' : ''}
                         </div>
-                        <div style="flex: 1; font-size: 14px; ${activeReportData.recommendation === (i+1) ? 'font-weight: 700;' : ''}">${opt}</div>
+                        <div style="flex: 1; font-size: 14px; ${activeReportData.recommendation === (i + 1) ? 'font-weight: 700;' : ''}">${opt}</div>
                     </div>
                 `).join('')}
             </div>
@@ -1122,7 +1141,7 @@ function printReport() {
 function addExaminerRow(containerId, nameClass, emailClass) {
     const container = document.getElementById(containerId);
     if (!container) return;
-    
+
     const div = document.createElement('div');
     div.className = 'grid-2';
     div.style.marginBottom = '0.75rem';
@@ -1183,7 +1202,7 @@ function injectGlobalModals() {
                             </div>
                             <div class="form-group">
                                 <label>Thesis Title</label>
-                                <input type="text" id="manualThesisTitle" placeholder="The Complete Title of the PhD Thesis">
+                                <textarea id="manualThesisTitle" placeholder="The Complete Title of the PhD Thesis"></textarea>
                             </div>
                             <div class="grid-2">
                                 <div class="form-group">
@@ -1326,7 +1345,7 @@ function injectGlobalModals() {
                             </div>
                             <div class="form-group">
                                 <label>Thesis Title</label>
-                                <input type="text" id="editThesisTitle" placeholder="The Complete Title of the PhD Thesis">
+                                <textarea id="editThesisTitle" placeholder="The Complete Title of the PhD Thesis"></textarea>
                             </div>
                             <div class="grid-2">
                                 <div class="form-group">
