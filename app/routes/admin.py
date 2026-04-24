@@ -19,8 +19,24 @@ async def upload_excel(file: UploadFile = File(...)):
         for student in data:
             # Insert or Update student
             cursor.execute(
-                "INSERT INTO students (roll_no, name, department) VALUES (%s, %s, %s) ON DUPLICATE KEY UPDATE name=%s, department=%s",
-                (student['roll_no'], student['name'], student['department'], student['name'], student['department'])
+                """INSERT INTO students (roll_no, name, department, thesis_submission_date, synopsis_seminar_date, 
+                                       conf_refereed_published, journal_refereed_published, conf_submitted, 
+                                       journal_submitted, patents_filed, patents_granted) 
+                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) 
+                   ON DUPLICATE KEY UPDATE 
+                   name=%s, department=%s, thesis_submission_date=%s, synopsis_seminar_date=%s, 
+                   conf_refereed_published=%s, journal_refereed_published=%s, conf_submitted=%s, 
+                   journal_submitted=%s, patents_filed=%s, patents_granted=%s""",
+                (student['roll_no'], student['name'], student['department'], 
+                 student['thesis_submission_date'], student['synopsis_seminar_date'],
+                 student['conf_refereed_published'], student['journal_refereed_published'],
+                 student['conf_submitted'], student['journal_submitted'],
+                 student['patents_filed'], student['patents_granted'],
+                 student['name'], student['department'], 
+                 student['thesis_submission_date'], student['synopsis_seminar_date'],
+                 student['conf_refereed_published'], student['journal_refereed_published'],
+                 student['conf_submitted'], student['journal_submitted'],
+                 student['patents_filed'], student['patents_granted'])
             )
             cursor.execute("SELECT id FROM students WHERE roll_no = %s", (student['roll_no'],))
             student_id = cursor.fetchone()[0]
@@ -90,9 +106,16 @@ async def update_student(student_id: int, data: dict):
     try:
         cursor.execute("""
             UPDATE students 
-            SET roll_no = %s, name = %s, department = %s 
+            SET roll_no = %s, name = %s, department = %s, thesis_submission_date = %s, synopsis_seminar_date = %s,
+                conf_refereed_published = %s, journal_refereed_published = %s, conf_submitted = %s,
+                journal_submitted = %s, patents_filed = %s, patents_granted = %s
             WHERE id = %s
-        """, (data['roll_no'], data['name'], data['department'], student_id))
+        """, (data['roll_no'], data['name'], data['department'], 
+              data.get('thesis_submission_date'), data.get('synopsis_seminar_date'),
+              data.get('conf_refereed_published', 0), data.get('journal_refereed_published', 0),
+              data.get('conf_submitted', 0), data.get('journal_submitted', 0),
+              data.get('patents_filed', 0), data.get('patents_granted', 0),
+              student_id))
         conn.commit()
         return {"status": "success"}
     except Exception as e:
@@ -198,8 +221,24 @@ async def add_student_manual(data: dict):
     try:
         # Insert student
         cursor.execute(
-            "INSERT IGNORE INTO students (roll_no, name, department) VALUES (%s, %s, %s)",
-            (data['student_id'], data['student_name'], data['department'])
+            """INSERT INTO students (roll_no, name, department, thesis_submission_date, synopsis_seminar_date, 
+                                   conf_refereed_published, journal_refereed_published, conf_submitted, 
+                                   journal_submitted, patents_filed, patents_granted) 
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+               ON DUPLICATE KEY UPDATE 
+               name=%s, department=%s, thesis_submission_date=%s, synopsis_seminar_date=%s, 
+               conf_refereed_published=%s, journal_refereed_published=%s, conf_submitted=%s, 
+               journal_submitted=%s, patents_filed=%s, patents_granted=%s""",
+            (data['student_id'], data['student_name'], data['department'], 
+             data.get('thesis_submission_date'), data.get('synopsis_seminar_date'),
+             data.get('conf_refereed_published', 0), data.get('journal_refereed_published', 0),
+             data.get('conf_submitted', 0), data.get('journal_submitted', 0),
+             data.get('patents_filed', 0), data.get('patents_granted', 0),
+             data['student_name'], data['department'], 
+             data.get('thesis_submission_date'), data.get('synopsis_seminar_date'),
+             data.get('conf_refereed_published', 0), data.get('journal_refereed_published', 0),
+             data.get('conf_submitted', 0), data.get('journal_submitted', 0),
+             data.get('patents_filed', 0), data.get('patents_granted', 0))
         )
         cursor.execute("SELECT id FROM students WHERE roll_no = %s", (data['student_id'],))
         student_id = cursor.fetchone()[0]

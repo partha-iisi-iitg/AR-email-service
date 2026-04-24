@@ -16,6 +16,14 @@ CREATE TABLE IF NOT EXISTS students (
     roll_no VARCHAR(50) NOT NULL UNIQUE,
     name VARCHAR(255) NOT NULL,
     department VARCHAR(255),
+    thesis_submission_date DATE,
+    synopsis_seminar_date DATE,
+    conf_refereed_published INT DEFAULT 0,
+    journal_refereed_published INT DEFAULT 0,
+    conf_submitted INT DEFAULT 0,
+    journal_submitted INT DEFAULT 0,
+    patents_filed INT DEFAULT 0,
+    patents_granted INT DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

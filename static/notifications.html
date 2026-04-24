@@ -100,31 +100,7 @@
         </main>
     </div>
 
-    <!-- Edit Profile Modal (Specific to this page, but maybe move to global later) -->
-    <div id="editStudentModal" class="modal-overlay" onclick="if(event.target === this) closeModal('editStudentModal')">
-        <div class="modal">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem">
-                <h3>Edit Student Profile</h3>
-                <button class="close-btn" onclick="closeModal('editStudentModal')">&times;</button>
-            </div>
-            <div class="form-group" style="margin-bottom: 1rem">
-                <label>Roll Number</label>
-                <input type="text" id="editRoll">
-            </div>
-            <div class="form-group" style="margin-bottom: 1rem">
-                <label>Full Name</label>
-                <input type="text" id="editName">
-            </div>
-            <div class="form-group" style="margin-bottom: 1.5rem">
-                <label>Department</label>
-                <input type="text" id="editDept">
-            </div>
-            <div style="display:flex; gap:1rem; justify-content:flex-end">
-                <button class="btn" style="background:rgba(255,255,255,0.05)" onclick="closeModal('editStudentModal')">Cancel</button>
-                <button class="btn btn-primary" onclick="updateStudent()">Update Info</button>
-            </div>
-        </div>
-    </div>
+    <!-- Global modals are injected by app.js -->
 
     <script src="app.js"></script>
     <script>

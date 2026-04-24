@@ -23,6 +23,14 @@ def process_examiner_excel(file_content, filename="file.xlsx"):
             "name": row.get('student_name', 'Unknown'),
             "roll_no": str(sid),
             "department": row.get('department', 'N/A'),
+            "thesis_submission_date": row.get('thesis_submission_date'),
+            "synopsis_seminar_date": row.get('synopsis_seminar_date'),
+            "conf_refereed_published": row.get('conf_refereed_published', 0),
+            "journal_refereed_published": row.get('journal_refereed_published', 0),
+            "conf_submitted": row.get('conf_submitted', 0),
+            "journal_submitted": row.get('journal_submitted', 0),
+            "patents_filed": row.get('patents_filed', 0),
+            "patents_granted": row.get('patents_granted', 0),
             "examiners": []
         }
         

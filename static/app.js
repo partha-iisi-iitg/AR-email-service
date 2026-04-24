@@ -380,11 +380,11 @@ async function handleUpload() {
             body: formData
         });
         const data = await res.json();
-        alert(data.message);
+        showToast(data.message, "success");
         closeModal('uploadModal');
         loadStudents();
     } catch (e) {
-        alert("Upload failed");
+        showToast("Upload failed", "error");
     }
 }
 
@@ -606,22 +606,30 @@ async function triggerEmail(examinerId, linkedAccountId = null) {
         });
         const data = await res.json();
         if (data.status === 'success') {
-            alert("Email sent manually!");
+            showToast("Email sent manually!", "success");
             closeModal('examinerModal');
             loadStudents();
         } else {
-            alert("Failed: " + data.detail);
+            showToast("Failed: " + data.detail, "error");
         }
     } catch (e) {
-        alert("Error triggering email");
+        showToast("Error triggering email", "error");
     }
 }
 
 async function handleManualSave() {
     const data = {
         student_name: document.getElementById('manualName').value,
-        student_id: document.getElementById('manualID').value,
+        student_id: document.getElementById('manualRoll').value,
         department: document.getElementById('manualDept').value,
+        thesis_submission_date: document.getElementById('manualThesisDate').value || null,
+        synopsis_seminar_date: document.getElementById('manualSynopsisDate').value || null,
+        conf_refereed_published: parseInt(document.getElementById('manualConfRef').value) || 0,
+        journal_refereed_published: parseInt(document.getElementById('manualJourRef').value) || 0,
+        conf_submitted: parseInt(document.getElementById('manualConfSub').value) || 0,
+        journal_submitted: parseInt(document.getElementById('manualJourSub').value) || 0,
+        patents_filed: parseInt(document.getElementById('manualPatentsFiled').value) || 0,
+        patents_granted: parseInt(document.getElementById('manualPatentsGranted').value) || 0,
         examiners: []
     };
 
@@ -665,11 +673,11 @@ async function handleManualSave() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(data)
         });
-        alert("Student added successfully!");
+        showToast("Student added successfully!", "success");
         closeModal('addStudentModal');
         loadStudents();
     } catch (e) {
-        alert("Failed to save student");
+        showToast("Failed to save student", "error");
     }
 }
 
@@ -690,7 +698,7 @@ async function loadStudentsForManagement() {
                 <td>${s.department}</td>
                 <td>
                     <button class="btn" style="background: rgba(245, 158, 11, 0.1); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.2); margin-right: 0.75rem;" 
-                            onclick="openEditStudentModal(${s.id}, '${s.roll_no}', '${s.name.replace(/'/g, "\\'")}', '${s.department.replace(/'/g, "\\'")}')">
+                            onclick="openEditStudentModal(${s.id}, '${s.roll_no}', '${s.name.replace(/'/g, "\\'")}', '${s.department.replace(/'/g, "\\'")}', '${s.thesis_submission_date || ''}', '${s.synopsis_seminar_date || ''}', ${s.conf_refereed_published}, ${s.journal_refereed_published}, ${s.conf_submitted}, ${s.journal_submitted}, ${s.patents_filed}, ${s.patents_granted})">
                         <i class="fas fa-edit"></i> Edit
                     </button>
                     <button class="btn" style="background: rgba(239, 68, 68, 0.1); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.2);" 
@@ -708,11 +716,19 @@ async function loadStudentsForManagement() {
 
 let activeEditStudentId = null;
 
-function openEditStudentModal(id, roll, name, dept) {
+function openEditStudentModal(id, roll, name, dept, thesisDate, synopsisDate, confRef, jourRef, confSub, jourSub, patentsFiled, patentsGranted) {
     activeEditStudentId = id;
     document.getElementById('editRoll').value = roll;
     document.getElementById('editName').value = name;
     document.getElementById('editDept').value = dept;
+    document.getElementById('editThesisDate').value = thesisDate || '';
+    document.getElementById('editSynopsisDate').value = synopsisDate || '';
+    document.getElementById('editConfRef').value = confRef || 0;
+    document.getElementById('editJourRef').value = jourRef || 0;
+    document.getElementById('editConfSub').value = confSub || 0;
+    document.getElementById('editJourSub').value = jourSub || 0;
+    document.getElementById('editPatentsFiled').value = patentsFiled || 0;
+    document.getElementById('editPatentsGranted').value = patentsGranted || 0;
     showModal('editStudentModal');
 }
 
@@ -720,24 +736,44 @@ async function updateStudent() {
     const roll = document.getElementById('editRoll').value;
     const name = document.getElementById('editName').value;
     const dept = document.getElementById('editDept').value;
+    const thesisDate = document.getElementById('editThesisDate').value || null;
+    const synopsisDate = document.getElementById('editSynopsisDate').value || null;
+    const confRef = parseInt(document.getElementById('editConfRef').value) || 0;
+    const jourRef = parseInt(document.getElementById('editJourRef').value) || 0;
+    const confSub = parseInt(document.getElementById('editConfSub').value) || 0;
+    const jourSub = parseInt(document.getElementById('editJourSub').value) || 0;
+    const patentsFiled = parseInt(document.getElementById('editPatentsFiled').value) || 0;
+    const patentsGranted = parseInt(document.getElementById('editPatentsGranted').value) || 0;
 
     try {
         const res = await fetch(`${API_BASE}/students/${activeEditStudentId}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ roll_no: roll, name: name, department: dept })
+            body: JSON.stringify({ 
+                roll_no: roll, 
+                name: name, 
+                department: dept,
+                thesis_submission_date: thesisDate,
+                synopsis_seminar_date: synopsisDate,
+                conf_refereed_published: confRef,
+                journal_refereed_published: jourRef,
+                conf_submitted: confSub,
+                journal_submitted: jourSub,
+                patents_filed: patentsFiled,
+                patents_granted: patentsGranted
+            })
         });
 
         if (res.ok) {
-            alert("Student info updated successfully!");
+            showToast("Student info updated successfully!", "success");
             closeModal('editStudentModal');
             loadStudentsForManagement();
         } else {
-            alert("Failed to update student info");
+            showToast("Failed to update student info", "error");
         }
     } catch (e) {
         console.error(e);
-        alert("Network error.");
+        showToast("Network error.", "error");
     }
 }
 
@@ -803,6 +839,47 @@ function injectGlobalModals() {
                         <div class="form-group">
                             <label>Department</label>
                             <input type="text" id="manualDept" placeholder="e.g. CSE">
+                        </div>
+                    </div>
+                    
+                    <div class="grid-2" style="margin-top: 1rem">
+                        <div class="form-group">
+                            <label>Date of Thesis Submission Form</label>
+                            <input type="date" id="manualThesisDate">
+                        </div>
+                        <div class="form-group">
+                            <label>Date of Synopsis Seminar</label>
+                            <input type="date" id="manualSynopsisDate">
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 1rem">
+                        <label style="font-weight: 600; font-size: 0.85rem; margin-bottom: 0.5rem; display: block;">Publications & Patents</label>
+                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;">
+                            <div class="form-group">
+                                <label style="font-size: 0.75rem;">Refereed Conf. Published</label>
+                                <input type="number" id="manualConfRef" value="0" min="0">
+                            </div>
+                            <div class="form-group">
+                                <label style="font-size: 0.75rem;">Refereed Journals Published</label>
+                                <input type="number" id="manualJourRef" value="0" min="0">
+                            </div>
+                            <div class="form-group">
+                                <label style="font-size: 0.75rem;">Conf. Submitted</label>
+                                <input type="number" id="manualConfSub" value="0" min="0">
+                            </div>
+                            <div class="form-group">
+                                <label style="font-size: 0.75rem;">Journals Submitted</label>
+                                <input type="number" id="manualJourSub" value="0" min="0">
+                            </div>
+                            <div class="form-group">
+                                <label style="font-size: 0.75rem;">Patents Filed</label>
+                                <input type="number" id="manualPatentsFiled" value="0" min="0">
+                            </div>
+                            <div class="form-group">
+                                <label style="font-size: 0.75rem;">Patents Granted</label>
+                                <input type="number" id="manualPatentsGranted" value="0" min="0">
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -871,7 +948,146 @@ function injectGlobalModals() {
                 <div id="examinerListContainer" style="margin-top:1rem"></div>
             </div>
         </div>
+
+        <!-- Edit Student Modal -->
+        <div id="editStudentModal" class="modal-overlay" onclick="if(event.target === this) closeModal('editStudentModal')">
+            <div class="modal">
+                <div class="modal-header">
+                    <h3 style="margin: 0; font-size: 1.25rem;">Edit Student Details</h3>
+                    <button class="close-btn" onclick="closeModal('editStudentModal')">&times;</button>
+                </div>
+                <div class="modal-body" style="padding: 1.5rem 0;">
+                    <div class="form-group">
+                        <label>Roll Number</label>
+                        <input type="text" id="editRoll" placeholder="e.g. 21010101">
+                    </div>
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" id="editName" placeholder="e.g. John Doe">
+                    </div>
+                    <div class="form-group">
+                        <label>Department</label>
+                        <input type="text" id="editDept" placeholder="e.g. CSE">
+                    </div>
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem;">
+                        <div class="form-group">
+                            <label>Date of Thesis Submission Form</label>
+                            <input type="date" id="editThesisDate">
+                        </div>
+                        <div class="form-group">
+                            <label>Date of Synopsis Seminar</label>
+                            <input type="date" id="editSynopsisDate">
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 1rem">
+                        <label style="font-weight: 600; font-size: 0.85rem; margin-bottom: 0.5rem; display: block;">Publications & Patents</label>
+                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;">
+                            <div class="form-group">
+                                <label style="font-size: 0.75rem;">Refereed Conf. Published</label>
+                                <input type="number" id="editConfRef" value="0" min="0">
+                            </div>
+                            <div class="form-group">
+                                <label style="font-size: 0.75rem;">Refereed Journals Published</label>
+                                <input type="number" id="editJourRef" value="0" min="0">
+                            </div>
+                            <div class="form-group">
+                                <label style="font-size: 0.75rem;">Conf. Submitted</label>
+                                <input type="number" id="editConfSub" value="0" min="0">
+                            </div>
+                            <div class="form-group">
+                                <label style="font-size: 0.75rem;">Journals Submitted</label>
+                                <input type="number" id="editJourSub" value="0" min="0">
+                            </div>
+                            <div class="form-group">
+                                <label style="font-size: 0.75rem;">Patents Filed</label>
+                                <input type="number" id="editPatentsFiled" value="0" min="0">
+                            </div>
+                            <div class="form-group">
+                                <label style="font-size: 0.75rem;">Patents Granted</label>
+                                <input type="number" id="editPatentsGranted" value="0" min="0">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div style="margin-top: 1rem; display: flex; gap: 1rem;">
+                    <button class="btn btn-primary" style="flex:1; padding: 0.75rem" onclick="updateStudent()">Save Changes</button>
+                    <button class="btn" style="flex:1; background:rgba(255,255,255,0.05); padding: 0.75rem" onclick="closeModal('editStudentModal')">Cancel</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Confirm Modal -->
+        <div id="confirmModal" class="modal-overlay">
+            <div class="modal" style="width: 400px; text-align: center;">
+                <div style="font-size: 3rem; margin-bottom: 1rem;">📧</div>
+                <h3 id="confirmTitle" style="margin-bottom: 0.5rem;">Confirm Action</h3>
+                <p id="confirmMessage" style="color: var(--text-muted); line-height: 1.5; margin-bottom: 2rem;">Are you sure you want to proceed?</p>
+                <div style="display: flex; gap: 1rem; justify-content: center;">
+                    <button class="btn" style="background: rgba(255,255,255,0.1)" onclick="handleConfirm(false)">Cancel</button>
+                    <button class="btn btn-primary" onclick="handleConfirm(true)">Confirm</button>
+                </div>
+            </div>
+        </div>
     `;
     document.body.appendChild(div);
 }
 
+function showToast(message, type = 'success') {
+    let container = document.getElementById('toastContainer');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'toastContainer';
+        container.style = `
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            z-index: 9999;
+        `;
+        document.body.appendChild(container);
+    }
+
+    const toast = document.createElement('div');
+    const bgColor = type === 'success' ? '#10b981' : '#ef4444';
+    const icon = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle';
+
+    toast.style = `
+        background: ${bgColor};
+        color: white;
+        padding: 1rem 1.5rem;
+        border-radius: 0.5rem;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        min-width: 250px;
+        transform: translateX(120%);
+        transition: transform 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        font-weight: 600;
+    `;
+
+    toast.innerHTML = `
+        <i class="fas ${icon}"></i>
+        <span style="flex: 1">${message}</span>
+    `;
+
+    container.appendChild(toast);
+
+    // Trigger animation
+    setTimeout(() => {
+        toast.style.transform = 'translateX(0)';
+    }, 10);
+
+    // Remove after 3 seconds
+    setTimeout(() => {
+        toast.style.transform = 'translateX(120%)';
+        setTimeout(() => {
+            toast.remove();
+            if (container.children.length === 0) container.remove();
+        }, 300);
+    }, 3000);
+}
