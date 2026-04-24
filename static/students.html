@@ -40,20 +40,22 @@
                 </div>
                 <table id="manageStudentTable">
                     <thead>
-                        <tr>
-                            <th>Roll No</th>
-                            <th>Student Name</th>
-                            <th>Department</th>
-                            <th>Actions</th>
+                        <tr style="user-select: none;">
+                            <th style="cursor: default;">#</th>
+                            <th onclick="handleManageSort('roll_no')" style="cursor: pointer;">Roll No <i id="sortIcon_roll_no" class="fas fa-sort"></i></th>
+                            <th onclick="handleManageSort('name')" style="cursor: pointer;">Student Name <i id="sortIcon_name" class="fas fa-sort"></i></th>
+                            <th onclick="handleManageSort('department')" style="cursor: pointer;">Department <i id="sortIcon_department" class="fas fa-sort"></i></th>
+                            <th onclick="handleManageSort('status')" style="cursor: pointer;">Status <i id="sortIcon_status" class="fas fa-sort"></i></th>
+                            <th style="cursor: default;">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         <!-- Data populated by JS -->
                     </tbody>
                 </table>
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border);">
-                    <div style="color: var(--text-muted); font-size: 0.9rem;" id="managePageInfo">Showing 0 to 0 of 0 students</div>
-                    <div style="display: flex; gap: 0.5rem;" id="managePaginationControls">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0; padding: 1rem 0; border-top: 1px solid var(--border);">
+                    <div style="color: rgba(255,255,255,0.6); font-size: 0.85rem; padding-left: 1rem; font-weight: 500;" id="managePageInfo">Showing 0 to 0 of 0 students</div>
+                    <div style="display: flex; gap: 0.5rem; padding-right: 1rem;" id="managePaginationControls">
                         <!-- Pagination buttons injected by JS -->
                     </div>
                 </div>

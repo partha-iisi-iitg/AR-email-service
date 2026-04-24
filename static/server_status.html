@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Server Status - PhD Thesis Supervisor</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .admin-container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .heartbeat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 1.5rem;
+            padding: 3rem;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .heartbeat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(to right, var(--primary), var(--accent));
+        }
+
+        .pulse-outer {
+            width: 120px;
+            height: 120px;
+            background: rgba(79, 70, 229, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .pulse-inner {
+            width: 80px;
+            height: 80px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 2rem;
+            z-index: 2;
+            transition: all 0.3s ease;
+        }
+
+        .pulse-inner.status-degraded {
+            background: var(--danger);
+        }
+
+        .pulse-animation {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border: 2px solid var(--primary);
+            border-radius: 50%;
+            animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        .pulse-animation.status-degraded {
+            border-color: var(--danger);
+        }
+
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.5; }
+            100% { transform: scale(1.8); opacity: 0; }
+        }
+
+        .status-badge {
+            padding: 0.5rem 1.5rem;
+            border-radius: 2rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 0.05em;
+        }
+
+        .status-healthy {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+
+        .status-error {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+            border: 2px solid var(--danger);
+            animation: blinker 1s linear infinite;
+        }
+
+        @keyframes blinker {
+            50% { opacity: 0.5; }
+        }
+
+        .force-btn {
+            background: var(--bg-main);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s;
+            margin-top: 1rem;
+        }
+
+        .force-btn:hover {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+        
+        .force-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .logs-section {
+            margin-top: 3rem;
+            background: #0f172a;
+            border: 1px solid var(--border);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.85rem;
+            color: #94a3b8;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .log-entry { margin-bottom: 0.5rem; display: flex; gap: 1rem; }
+        .log-time { color: var(--accent); white-space: nowrap; }
+
+
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <aside id="sidebarNav">
+            <!-- Sidebar will be injected by app.js -->
+        </aside>
+
+        <main>
+            <header>
+                <div class="header-left">
+                    <h1>System Server Status</h1>
+                    <p id="currentDate">--</p>
+                </div>
+            </header>
+
+            <div class="admin-container">
+                <div class="heartbeat-card">
+                    <h2>Backend System Heartbeat</h2>
+                    <p class="text-muted">Periodic connectivity monitoring (Every 5 Minutes)</p>
+                    
+                    <div class="pulse-outer">
+                        <div id="pulseAnim" class="pulse-animation"></div>
+                        <div id="pulseIcon" class="pulse-inner">
+                            <i class="fas fa-heartbeat"></i>
+                        </div>
+                    </div>
+
+                    <div id="statusBadge" class="status-badge status-healthy">System Healthy</div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; width: 100%; margin-top: 1rem;">
+                        <div class="stat-card">
+                            <h3>Database Status</h3>
+                            <div class="value" id="dbStatus">Connecting...</div>
+                        </div>
+                        <div class="stat-card">
+                            <h3>Last Pulse</h3>
+                            <div class="value" style="font-size: 1.1rem;" id="lastPulse">--:--:--</div>
+                        </div>
+                    </div>
+
+                    <button class="force-btn" id="forceBtn" onclick="manualCheck()">
+                        <i class="fas fa-sync-alt"></i> Check Status Now
+                    </button>
+
+                    <div class="logs-section" id="heartbeatLogs">
+                        <div class="log-entry">
+                            <span class="log-time">[System]</span>
+                            <span>Monitoring session initialized...</span>
+                        </div>
+                    </div>
+
+
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        const API_BASE_ADMIN = '/api/admin';
+
+        async function runHeartbeat() {
+            const pulseIcon = document.getElementById('pulseIcon');
+            const pulseAnim = document.getElementById('pulseAnim');
+            const statusBadge = document.getElementById('statusBadge');
+            const dbStatus = document.getElementById('dbStatus');
+            const lastPulse = document.getElementById('lastPulse');
+
+            try {
+                const res = await fetch(`${API_BASE_ADMIN}/heartbeat`);
+                const data = await res.json();
+                
+                if (!res.ok) {
+                    throw new Error(`[Error ${res.status}] ${data.detail || 'Service Unstable'}`);
+                }
+                
+                const time = new Date().toLocaleTimeString();
+                lastPulse.innerText = time;
+                
+                if (data.status === 'healthy') {
+                    pulseIcon.classList.remove('status-degraded');
+                    pulseAnim.classList.remove('status-degraded');
+                    statusBadge.innerText = 'System Healthy';
+                    statusBadge.className = 'status-badge status-healthy';
+                    dbStatus.innerText = 'Connected';
+                    dbStatus.style.color = 'var(--success)';
+                }
+
+                addLog('Success', 'Diagnostic pulse successful. Connection verified.');
+            } catch (err) {
+                pulseIcon.classList.add('status-degraded');
+                pulseAnim.classList.add('status-degraded');
+                statusBadge.innerText = err.message.toUpperCase();
+                statusBadge.className = 'status-badge status-error';
+                dbStatus.innerText = 'Disconnected';
+                dbStatus.style.color = 'var(--danger)';
+                addLog('Error', err.message);
+            }
+        }
+
+        async function manualCheck() {
+            const btn = document.getElementById('forceBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Checking...';
+            await runHeartbeat();
+            setTimeout(() => {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-sync-alt"></i> Check Status Now';
+            }, 1000);
+        }
+
+
+
+        function addLog(type, msg) {
+            const logs = document.getElementById('heartbeatLogs');
+            const time = new Date().toLocaleTimeString();
+            const div = document.createElement('div');
+            div.className = 'log-entry';
+            div.innerHTML = `<span class="log-time">[${time}]</span> <span style="color:${type === 'Error' ? 'var(--danger)' : 'var(--success)'}">${type}:</span> <span>${msg}</span>`;
+            logs.insertBefore(div, logs.firstChild);
+            
+            // Keep only latest 20 logs
+            while (logs.children.length > 20) {
+                logs.removeChild(logs.lastChild);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderSidebar('server_status');
+            runHeartbeat();
+            setInterval(runHeartbeat, 30000); // Pulse every 30 seconds
+        });
+    </script>
+</body>
+</html>

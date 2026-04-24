@@ -24,6 +24,19 @@ except mysql.connector.Error as err:
     connection_pool = None
 
 def get_db_connection():
+    global connection_pool
+    if connection_pool is None:
+        try:
+            print("Attempting to re-initialize connection pool...")
+            connection_pool = mysql.connector.pooling.MySQLConnectionPool(
+                pool_name="mypool",
+                pool_size=5,
+                **db_config
+            )
+        except mysql.connector.Error as err:
+            print(f"Failed to re-initialize pool: {err}")
+            raise HTTPException(status_code=500, detail="Database connection pool not available")
+            
     return connection_pool.get_connection()
 
 def init_db():

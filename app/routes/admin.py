@@ -10,6 +10,61 @@ import json
 
 router = APIRouter()
 
+@router.get("/heartbeat")
+async def heartbeat():
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute("SELECT 1")
+        cursor.fetchone()
+        conn.close()
+        return {"status": "healthy", "timestamp": datetime.now().isoformat()}
+    except Exception as e:
+        print(f"Heartbeat DB Error: {e}")
+        raise HTTPException(status_code=503, detail="Database service is unreachable")
+
+@router.get("/env-config")
+async def get_env_config():
+    config = {}
+    if os.path.exists(".env"):
+        with open(".env", "r") as f:
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith("#") and "=" in line:
+                    key, val = line.split("=", 1)
+                    config[key.strip()] = val.strip()
+    return config
+
+@router.post("/update-env")
+async def update_env(updates: dict):
+    lines = []
+    if os.path.exists(".env"):
+        with open(".env", "r") as f:
+            lines = f.readlines()
+    
+    new_lines = []
+    processed_keys = set()
+    
+    for line in lines:
+        stripped = line.strip()
+        if stripped and not stripped.startswith("#") and "=" in stripped:
+            key = stripped.split("=", 1)[0].strip()
+            if key in updates:
+                new_lines.append(f"{key}={updates[key]}\n")
+                processed_keys.add(key)
+                continue
+        new_lines.append(line)
+        
+    for key, val in updates.items():
+        if key not in processed_keys:
+            new_lines.append(f"{key}={val}\n")
+            
+    with open(".env", "w") as f:
+        f.writelines(new_lines)
+        
+    return {"status": "success"}
+
+
 @router.post("/upload-excel")
 async def upload_excel(file: UploadFile = File(...)):
     content = await file.read()

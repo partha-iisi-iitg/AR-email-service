@@ -209,46 +209,92 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    const dateEl = document.getElementById('currentDate');
-    if (dateEl) {
-        dateEl.innerText = new Date().toLocaleDateString('en-IN', { dateStyle: 'long' });
-    }
+    startClock();
+    pollSidebarHeartbeat();
+    setInterval(pollSidebarHeartbeat, 30000); // 30s is perfectly lightweight
 });
+
+async function pollSidebarHeartbeat() {
+    const dot = document.getElementById('sidebarHeartbeatDot');
+    const text = document.getElementById('sidebarHeartbeatText');
+    if (!dot || !text) return;
+
+    try {
+        const res = await fetch(`${API_BASE}/heartbeat`);
+        if (res.ok) {
+            dot.className = 'status-dot online';
+            text.innerText = 'Server: Online';
+        } else {
+            const data = await res.json();
+            throw new Error(data.detail || 'Service Error');
+        }
+    } catch (e) {
+        dot.className = 'status-dot offline';
+        text.innerText = e.message.includes('Failed to fetch') ? 'Server: Offline' : e.message;
+    }
+}
+
+
+function startClock() {
+    const dateEl = document.getElementById('currentDate');
+    if (!dateEl) return;
+    
+    const update = () => {
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+        const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+        dateEl.innerHTML = `<i class="far fa-calendar-alt"></i> ${dateStr} &nbsp; <i class="far fa-clock"></i> ${timeStr}`;
+    };
+    
+    update();
+    setInterval(update, 1000);
+}
 
 function renderSidebar(activePage) {
     const container = document.getElementById('sidebarNav');
     if (!container) return;
 
     container.innerHTML = `
-        <ul>
-            <li><a href="index.html" class="${activePage === 'dashboard' ? 'active' : ''}"><i class="fas fa-home"></i>&nbsp; Dashboard</a></li>
-            <li><a href="examiners.html" class="${activePage === 'examiners' ? 'active' : ''}"><i class="fas fa-users"></i>&nbsp; Examiners</a></li>
-            <li>
-                <a href="notifications.html" class="${activePage === 'notifications' ? 'active' : ''}" style="display:flex; justify-content:space-between; align-items:center">
-                    <span><i class="fas fa-bell"></i>&nbsp; Notifications</span>
-                    <span id="navBadge" class="badge" style="background:#e11d48; padding:2px 8px; border-radius:10px; font-size:0.7rem; display:none">0</span>
-                </a>
-            </li>
-            <li>
-                <details class="nav-details" ${activePage === 'dashboard' ? 'open' : ''}>
-                    <summary style="display:flex; justify-content:space-between; align-items:center">
-                        <span><i class="fas fa-user-graduate"></i>&nbsp; Manage Students</span>
-                        <i class="fas fa-chevron-right chevron-icon"></i>
-                    </summary>
-                    <ul class="sub-nav">
-                        <li><a href="#" onclick="showModal('addStudentModal')"><i class="fas fa-plus-circle"></i> Add Student</a></li>
-                        <li><a href="students.html" class="${activePage === 'students' ? 'active' : ''}"><i class="fas fa-users-cog"></i> Edit/Delete</a></li>
-                        <li><a href="#" onclick="showModal('uploadModal')"><i class="fas fa-file-upload"></i> Upload Excel</a></li>
-                    </ul>
-                </details>
-            </li>
-            <li><a href="accounts.html" class="${activePage === 'accounts' ? 'active' : ''}"><i class="fas fa-envelope-open-text"></i>&nbsp; Email Accounts</a></li>
-            <li>
-                <a href="#" onclick="logoutUser()" style="color:var(--danger)">
-                    <span><i class="fas fa-sign-out-alt"></i>&nbsp; Logout</span>
-                </a>
-            </li>
-        </ul>
+        <nav>
+            <ul>
+                <li><a href="index.html" class="${activePage === 'dashboard' ? 'active' : ''}"><i class="fas fa-home"></i>&nbsp; Dashboard</a></li>
+                <li><a href="examiners.html" class="${activePage === 'examiners' ? 'active' : ''}"><i class="fas fa-users"></i>&nbsp; Examiners</a></li>
+                <li>
+                    <a href="notifications.html" class="${activePage === 'notifications' ? 'active' : ''}" style="display:flex; justify-content:space-between; align-items:center">
+                        <span><i class="fas fa-bell"></i>&nbsp; Notifications</span>
+                        <span id="navBadge" class="badge" style="background:#e11d48; padding:2px 8px; border-radius:10px; font-size:0.7rem; display:none">0</span>
+                    </a>
+                </li>
+
+                <li>
+                    <details class="nav-details" ${['students', 'dashboard'].includes(activePage) ? 'open' : ''}>
+                        <summary style="display:flex; justify-content:space-between; align-items:center">
+                            <span><i class="fas fa-user-graduate"></i>&nbsp; Manage Students</span>
+                            <i class="fas fa-chevron-right chevron-icon"></i>
+                        </summary>
+                        <ul class="sub-nav">
+                            <li><a href="#" onclick="showModal('addStudentModal')"><i class="fas fa-plus-circle"></i> Add Student</a></li>
+                            <li><a href="students.html" class="${activePage === 'students' ? 'active' : ''}"><i class="fas fa-users-cog"></i> View Students</a></li>
+                            <li><a href="#" onclick="showModal('uploadModal')"><i class="fas fa-file-upload"></i> Upload Excel</a></li>
+                        </ul>
+                    </details>
+                </li>
+                <li><a href="accounts.html" class="${activePage === 'accounts' ? 'active' : ''}"><i class="fas fa-envelope-open-text"></i>&nbsp; Email Accounts</a></li>
+            </ul>
+            <ul class="nav-bottom">
+                <li><a href="server_status.html" class="${activePage === 'server_status' ? 'active' : ''}"><i class="fas fa-microchip"></i>&nbsp; Server Status</a></li>
+                <li><a href="faq.html" class="${activePage === 'faq' ? 'active' : ''}"><i class="fas fa-question-circle"></i>&nbsp; FAQ / Help</a></li>
+                <li>
+                    <a href="#" onclick="logoutUser()" style="color:var(--danger)">
+                        <span><i class="fas fa-sign-out-alt"></i>&nbsp; Logout</span>
+                    </a>
+                </li>
+            </ul>
+            <div style="margin-top: 1.5rem; padding: 0.75rem 1rem; background: rgba(255,255,255,0.02); border-radius: 8px; display: flex; align-items: center; gap: 10px; font-size: 0.75rem; color: var(--text-muted);">
+                <div id="sidebarHeartbeatDot" class="status-dot"></div>
+                <span id="sidebarHeartbeatText">Checking System...</span>
+            </div>
+        </nav>
     `;
 }
 
@@ -806,6 +852,8 @@ let allManageStudents = [];
 let filteredManageStudents = [];
 let manageCurrentPage = 1;
 let managePageSize = 10;
+let manageSortCol = '';
+let manageSortDir = 'asc'; // 'asc' or 'desc'
 
 async function loadStudentsForManagement() {
     try {
@@ -848,8 +896,55 @@ function handleManageSearch() {
         );
     }
     manageCurrentPage = 1;
+    applyManageSorting();
     renderManageStudents();
 }
+
+function handleManageSort(col) {
+    if (manageSortCol === col) {
+        manageSortDir = manageSortDir === 'asc' ? 'desc' : 'asc';
+    } else {
+        manageSortCol = col;
+        manageSortDir = 'asc';
+    }
+    
+    // Update Icons
+    ['roll_no', 'name', 'department', 'status'].forEach(c => {
+        const icon = document.getElementById(`sortIcon_${c}`);
+        if (!icon) return;
+        if (c === manageSortCol) {
+            icon.className = manageSortDir === 'asc' ? 'fas fa-sort-up' : 'fas fa-sort-down';
+            icon.style.color = 'var(--primary)';
+        } else {
+            icon.className = 'fas fa-sort';
+            icon.style.color = 'var(--text-muted)';
+        }
+    });
+
+    applyManageSorting();
+    renderManageStudents();
+}
+
+function applyManageSorting() {
+    if (!manageSortCol) return;
+
+    filteredManageStudents.sort((a, b) => {
+        let valA, valB;
+        
+        if (manageSortCol === 'status') {
+            valA = (!a.synopsis_file || !a.thesis_file || !a.plagiarism_file) ? 0 : 1;
+            valB = (!b.synopsis_file || !b.thesis_file || !b.plagiarism_file) ? 0 : 1;
+        } else {
+            valA = (a[manageSortCol] || '').toString().toLowerCase();
+            valB = (b[manageSortCol] || '').toString().toLowerCase();
+        }
+
+        if (valA < valB) return manageSortDir === 'asc' ? -1 : 1;
+        if (valA > valB) return manageSortDir === 'asc' ? 1 : -1;
+        return 0;
+    });
+}
+
 
 function renderManageStudents() {
     const tbody = document.querySelector('#manageStudentTable tbody');
@@ -865,16 +960,32 @@ function renderManageStudents() {
     const pageData = filteredManageStudents.slice(startObj, endObj);
 
     if (pageData.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding: 2rem; color:var(--text-muted)">No students match your search.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 2rem; color:var(--text-muted)">No students match your search.</td></tr>`;
     } else {
-        pageData.forEach(s => {
+        pageData.forEach((s, index) => {
             const tr = document.createElement('tr');
+            const isIncomplete = !s.synopsis_file || !s.thesis_file || !s.plagiarism_file;
             tr.innerHTML = `
+                <td style="color:var(--text-muted); font-weight:600">${startObj + index + 1}</td>
                 <td style="font-weight:600; color:var(--text-muted)">${s.roll_no}</td>
                 <td style="font-weight:600">${s.name}</td>
                 <td>${s.department}</td>
                 <td>
-                    <button class="btn" style="background: rgba(245, 158, 11, 0.1); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.2); margin-right: 0.75rem;" 
+                    ${isIncomplete ? 
+                        `<span class="badge" style="background: rgba(239, 68, 68, 0.1); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.1); padding: 0.25rem 0.5rem; font-size: 0.75rem;">
+                            <i class="fas fa-exclamation-triangle"></i> Incomplete
+                         </span>` : 
+                        `<span class="badge" style="background: rgba(16, 185, 129, 0.1); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.1); padding: 0.25rem 0.5rem; font-size: 0.75rem;">
+                            <i class="fas fa-check-circle"></i> Ready
+                         </span>`
+                    }
+                </td>
+                <td>
+                    <button class="btn" style="background: rgba(79, 70, 229, 0.1); color: var(--primary); border: 1px solid rgba(79, 70, 229, 0.2); margin-right: 0.5rem;" 
+                            onclick="viewStudentDetails(${s.id})">
+                        <i class="fas fa-eye"></i> View
+                    </button>
+                    <button class="btn" style="background: rgba(245, 158, 11, 0.1); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.2); margin-right: 0.5rem;" 
                             onclick="openEditStudentModal(${s.id})">
                         <i class="fas fa-edit"></i> Edit
                     </button>
@@ -907,29 +1018,56 @@ function renderManagePaginationControls(total) {
     const totalPages = Math.ceil(total / managePageSize);
     if (totalPages <= 1) return;
 
-    const prevBtn = document.createElement('button');
-    prevBtn.className = 'btn';
-    prevBtn.style.padding = '0.4rem 0.8rem';
-    prevBtn.style.background = manageCurrentPage === 1 ? 'transparent' : 'rgba(255,255,255,0.05)';
-    prevBtn.style.color = manageCurrentPage === 1 ? 'var(--text-muted)' : 'var(--text-main)';
-    prevBtn.style.cursor = manageCurrentPage === 1 ? 'not-allowed' : 'pointer';
-    prevBtn.style.border = '1px solid var(--border)';
-    prevBtn.disabled = manageCurrentPage === 1;
-    prevBtn.innerHTML = '<i class="fas fa-chevron-left"></i>';
-    prevBtn.onclick = () => { manageCurrentPage--; renderManageStudents(); };
-    container.appendChild(prevBtn);
+    const createButton = (text, iconHTML, isDisabled, onClick) => {
+        const btn = document.createElement('button');
+        btn.className = 'btn';
+        btn.style.display = 'inline-flex';
+        btn.style.alignItems = 'center';
+        btn.style.justifyContent = 'center';
+        btn.style.gap = '0.5rem';
+        btn.style.padding = '0.4rem 1.25rem';
+        btn.style.borderRadius = '0.5rem';
+        btn.style.fontWeight = '600';
+        btn.style.fontSize = '0.85rem';
+        btn.style.transition = 'all 0.2s';
+        btn.innerHTML = iconHTML;
 
-    const nextBtn = document.createElement('button');
-    nextBtn.className = 'btn';
-    nextBtn.style.padding = '0.4rem 0.8rem';
-    nextBtn.style.background = manageCurrentPage === totalPages ? 'transparent' : 'rgba(255,255,255,0.05)';
-    nextBtn.style.color = manageCurrentPage === totalPages ? 'var(--text-muted)' : 'var(--text-main)';
-    nextBtn.style.cursor = manageCurrentPage === totalPages ? 'not-allowed' : 'pointer';
-    nextBtn.style.border = '1px solid var(--border)';
-    nextBtn.disabled = manageCurrentPage === totalPages;
-    nextBtn.innerHTML = '<i class="fas fa-chevron-right"></i>';
-    nextBtn.onclick = () => { manageCurrentPage++; renderManageStudents(); };
-    container.appendChild(nextBtn);
+        if (isDisabled) {
+            btn.style.background = 'rgba(255,255,255,0.02)';
+            btn.style.color = 'var(--text-muted)';
+            btn.style.cursor = 'not-allowed';
+            btn.style.border = '1px solid rgba(255,255,255,0.05)';
+            btn.disabled = true;
+        } else {
+            btn.style.background = 'var(--card-bg)';
+            btn.style.color = 'var(--text-main)';
+            btn.style.cursor = 'pointer';
+            btn.style.border = '1px solid var(--border)';
+            btn.onmouseover = () => { btn.style.background = 'var(--primary)'; btn.style.color = 'white'; btn.style.borderColor = 'var(--primary)'; };
+            btn.onmouseout = () => { btn.style.background = 'var(--card-bg)'; btn.style.color = 'var(--text-main)'; btn.style.border = '1px solid var(--border)'; };
+            btn.onclick = onClick;
+        }
+        return btn;
+    };
+
+    container.appendChild(
+        createButton(
+            'Prev', 
+            '<i class="fas fa-arrow-left" style="margin-right: 0.5rem;"></i> Prev', 
+            manageCurrentPage === 1,
+            () => { manageCurrentPage--; renderManageStudents(); }
+        )
+    );
+
+
+    container.appendChild(
+        createButton(
+            'Next', 
+            'Next <i class="fas fa-arrow-right" style="margin-left: 0.5rem;"></i>', 
+            manageCurrentPage === totalPages,
+            () => { manageCurrentPage++; renderManageStudents(); }
+        )
+    );
 }
 
 function openEditStudentModal(id) {
@@ -1094,6 +1232,86 @@ async function deleteStudent(id) {
         console.error(e);
     }
 }
+
+async function viewStudentDetails(id) {
+    const s = studentsData[id];
+    if (!s) return;
+
+    const container = document.getElementById('viewStudentContent');
+    container.innerHTML = `
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+            <div>
+                <div class="modal-section" style="margin-bottom: 1.5rem">
+                    <h4 style="color:var(--text-main); margin-bottom:1rem"><i class="fas fa-info-circle"></i> Academic Profile</h4>
+                    <div style="display:grid; grid-template-columns: 120px 1fr; gap: 0.5rem; font-size: 0.9rem;">
+                        <div style="color:var(--text-muted)">Name:</div><div style="font-weight:600">${s.name}</div>
+                        <div style="color:var(--text-muted)">Roll No:</div><div style="font-weight:600">${s.roll_no}</div>
+                        <div style="color:var(--text-muted)">Dept:</div><div>${s.department}</div>
+                        <div style="color:var(--text-muted)">Supervisor:</div><div>${s.supervisor_name || 'N/A'}</div>
+                    </div>
+                </div>
+
+                <div class="modal-section" style="margin-bottom: 1.5rem">
+                    <h4 style="color:var(--text-main); margin-bottom:1rem"><i class="fas fa-book"></i> Thesis Title</h4>
+                    <p style="font-size: 0.95rem; line-height: 1.5; color: var(--text-main);">${s.thesis_title}</p>
+                </div>
+
+                <div class="modal-section">
+                    <h4 style="color:var(--text-main); margin-bottom:1rem"><i class="fas fa-file-pdf"></i> Document Status</h4>
+                    <div style="display:flex; flex-direction:column; gap:0.5rem">
+                        <div style="display:flex; justify-content:space-between; align-items:center; padding: 0.5rem; background: rgba(255,255,255,0.02); border-radius: 4px;">
+                            <span>Synopsis</span>
+                            ${s.synopsis_file ? `<span style="color:var(--success)"><i class="fas fa-check-circle"></i> Uploaded</span>` : `<span style="color:var(--danger)"><i class="fas fa-times-circle"></i> Missing</span>`}
+                        </div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; padding: 0.5rem; background: rgba(255,255,255,0.02); border-radius: 4px;">
+                            <span>Thesis</span>
+                            ${s.thesis_file ? `<span style="color:var(--success)"><i class="fas fa-check-circle"></i> Uploaded</span>` : `<span style="color:var(--danger)"><i class="fas fa-times-circle"></i> Missing</span>`}
+                        </div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; padding: 0.5rem; background: rgba(255,255,255,0.02); border-radius: 4px;">
+                            <span>Plagiarism Report</span>
+                            ${s.plagiarism_file ? `<span style="color:var(--success)"><i class="fas fa-check-circle"></i> Uploaded</span>` : `<span style="color:var(--danger)"><i class="fas fa-times-circle"></i> Missing</span>`}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <div class="modal-section" style="margin-bottom: 1.5rem; border-color: var(--primary)">
+                    <h4 style="color:var(--primary); margin-bottom:1rem"><i class="fas fa-user-tie"></i> Assigned Examiners</h4>
+                    <div style="display:flex; flex-direction:column; gap:0.75rem">
+                        ${s.examiners && s.examiners.length > 0 ? s.examiners.map(ex => `
+                            <div style="padding:0.75rem; background:rgba(0,0,0,0.2); border-radius:8px; border-left: 3px solid ${ex.is_indian ? 'var(--success)' : 'var(--primary)'}">
+                                <div style="display:flex; justify-content:space-between">
+                                    <div style="font-weight:600">${ex.name}</div>
+                                    <div style="font-size:0.7rem; text-transform:uppercase; color:var(--text-muted)">${ex.is_indian ? 'Indian' : 'Foreign'}</div>
+                                </div>
+                                <div style="font-size:0.8rem; color:var(--text-muted)">${ex.email}</div>
+                                <div style="font-size:0.7rem; color:var(--accent); margin-top:2px;">Status: ${ex.status.toUpperCase()}</div>
+                            </div>
+                        `).join('') : '<p style="color:var(--text-muted); font-size:0.85rem">No examiners assigned yet.</p>'}
+                    </div>
+                </div>
+
+                <div class="modal-section">
+                    <h4 style="color:var(--text-main); margin-bottom:1rem"><i class="fas fa-calendar-alt"></i> Milestones</h4>
+                    <div style="display:grid; grid-template-columns: 140px 1fr; gap: 0.5rem; font-size: 0.85rem;">
+                        <span style="color:var(--text-muted)">Submitted on:</span><span>${s.thesis_submission_date || 'N/A'}</span>
+                        <span style="color:var(--text-muted)">Synopsis Seminar:</span><span>${s.synopsis_seminar_date || 'N/A'}</span>
+                        <span style="color:var(--text-muted)">Record Created:</span><span>${new Date(s.created_at).toLocaleDateString()}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    document.getElementById('viewEditBridgeBtn').onclick = () => {
+        closeModal('viewStudentModal');
+        openEditStudentModal(id);
+    };
+
+    showModal('viewStudentModal');
+}
+
 
 async function viewReport(examinerId) {
     try {
@@ -1687,6 +1905,25 @@ function injectGlobalModals() {
                 </div>
                 <div id="reportContent" style="display: flex; flex-direction: column; gap: 2rem;">
                     <!-- Content will be injected here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- View Student Details Modal -->
+        <div id="viewStudentModal" class="modal-overlay" onclick="if(event.target === this) closeModal('viewStudentModal')">
+            <div class="modal" style="width: 1000px; max-height: 90vh; overflow-y: auto;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2rem; border-bottom: 1px solid var(--border); padding-bottom: 1rem;">
+                    <h3 style="font-size:1.75rem"><i class="fas fa-id-card-alt" style="color:var(--primary)"></i>&nbsp; Student Dossier</h3>
+                    <button class="close-btn" onclick="closeModal('viewStudentModal')">&times;</button>
+                </div>
+
+                <div id="viewStudentContent">
+                    <!-- Populated by JS -->
+                </div>
+
+                <div style="margin-top:2rem; display:flex; gap:1rem; justify-content:flex-end;">
+                    <button class="btn" style="background:rgba(255,255,255,0.1); border:1px solid var(--border); padding:0.6rem 2.5rem; color:var(--text-main); font-weight: 600;" onclick="closeModal('viewStudentModal')">CLOSE</button>
+                    <button class="btn btn-primary" id="viewEditBridgeBtn" style="padding:0.6rem 2.5rem">Edit Record</button>
                 </div>
             </div>
         </div>

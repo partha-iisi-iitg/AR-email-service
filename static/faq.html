@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FAQ & Help - PhD Thesis Supervisor</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .faq-container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .faq-section {
+            margin-bottom: 3rem;
+        }
+        .faq-section h2 {
+            font-size: 1.5rem;
+            color: var(--primary);
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0.5rem;
+        }
+        .faq-item {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            transition: transform 0.2s;
+        }
+        .faq-item:hover {
+            transform: translateX(5px);
+            border-color: var(--primary);
+        }
+        .faq-item h3 {
+            font-size: 1.1rem;
+            margin-bottom: 0.75rem;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .faq-item p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+        .step-badge {
+            background: var(--primary);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <aside id="sidebarNav">
+            <!-- Sidebar will be injected by app.js -->
+        </aside>
+
+        <main>
+            <header>
+                <div class="header-left">
+                    <h1>FAQ & Help Guide</h1>
+                    <p id="currentDate">--</p>
+                </div>
+            </header>
+
+            <div class="faq-container">
+                <div class="faq-section">
+                    <h2><i class="fas fa-rocket"></i> Getting Started</h2>
+                    
+                    <div class="faq-item">
+                        <h3><span class="step-badge">Step 1</span> Adding a Student</h3>
+                        <p>Click on <b>"Manage Students"</b> in the sidebar and select <b>"Add Student"</b>. Enter the student's name, roll number, and department. You will also need to provide 8 potential examiners—4 from India and 4 from Overseas.</p>
+                    </div>
+
+                    <div class="faq-item">
+                        <h3><span class="step-badge">Step 2</span> Email Invitations</h3>
+                        <p>The system automatically sends an invitation email to the first examiner in your priority list. They can click "Accept" or "Decline" directly from the email.</p>
+                    </div>
+
+                    <div class="faq-item">
+                        <h3><span class="step-badge">Step 3</span> Automated Rotation</h3>
+                        <p>If an examiner declines or doesn't respond within the set timeframe, the system automatically marks them as 'Skipped' and sends an invitation to the next person in line. You don't have to do anything!</p>
+                    </div>
+                </div>
+
+                <div class="faq-section">
+                    <h2><i class="fas fa-question-circle"></i> Common Questions</h2>
+
+                    <div class="faq-item">
+                        <h3><i class="fas fa-info-circle"></i> What happens when someone accepts?</h3>
+                        <p>When an examiner accepts, the system automatically sends them a second email with a secure link to download the thesis, synopsis, and plagiarism report. They can also submit their evaluation directly through that link.</p>
+                    </div>
+
+                    <div class="faq-item">
+                        <h3><i class="fas fa-envelope-open-text"></i> How do I manage email accounts?</h3>
+                        <p>Go to the <b>"Email Accounts"</b> page. This shows which email addresses the system is using to send invitations. Make sure these are always synced so emails don't bounce.</p>
+                    </div>
+
+                    <div class="faq-item">
+                        <h3><i class="fas fa-bell"></i> Where do I see updates?</h3>
+                        <p>Check the <b>"Notifications"</b> tab. It lists every time someone accepts, declines, or when the system moves to a new examiner. A red badge on the sidebar will show if you have new updates.</p>
+                    </div>
+                </div>
+
+                <div class="faq-section">
+                    <h2><i class="fas fa-user-shield"></i> Safety & Security</h2>
+                    <div class="faq-item">
+                        <h3>Why do links have a "Confirm" step?</h3>
+                        <p>Some email systems (like Outlook) try to click links automatically to check for viruses. We added a confirmation page to make sure it's a real person clicking and not a computer scanning the email.</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            renderSidebar('faq');
+        });
+    </script>
+</body>
+</html>
