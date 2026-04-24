@@ -34,6 +34,13 @@
         .type-rejected { background: #991b1b; color: #f87171; }
         .type-skipped { background: #92400e; color: #fbbf24; }
         .type-backup { background: #1e40af; color: #93c5fd; }
+        .type-critical { background: #b91c1c; color: #fee2e2; border: 1px solid #ef4444; animation: pulse-warning 2s infinite; }
+
+        @keyframes pulse-warning {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+            70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
         
         .view-toggle {
             display: flex;
@@ -172,7 +179,8 @@
             notes.forEach(n => {
                 const badgeClass = n.type === 'accepted' ? 'type-accepted' : 
                                   n.type === 'rejected' ? 'type-rejected' :
-                                  n.type === 'skipped'  ? 'type-skipped'  : 'type-backup';
+                                  n.type === 'skipped'  ? 'type-skipped'  : 
+                                  n.type === 'critical' ? 'type-critical' : 'type-backup';
                 
                 // Format the timestamp nicely
                 const timestamp = new Date(n.created_at).toLocaleString('en-IN', {
@@ -181,6 +189,11 @@
 
                 const card = document.createElement('div');
                 card.className = 'note-card';
+                if (n.type === 'critical' && !archived) {
+                    card.style.background = 'rgba(239, 68, 68, 0.1)';
+                    card.style.borderColor = 'var(--danger)';
+                    card.style.borderWidth = '2px';
+                }
                 card.style.opacity = archived ? '0.7' : '1';
                 card.innerHTML = `
                     <div style="display:flex; align-items:center; gap: 10px; flex: 1;">

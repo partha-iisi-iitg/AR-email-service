@@ -410,23 +410,33 @@ async def get_stats():
     }
 
 @router.get("/notifications")
-async def get_notifications(archived: str = "false", skip: int = 0, limit: int = 20):
+async def get_notifications(archived: str = "false", type: str = None, skip: int = 0, limit: int = 20):
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
     is_archived = archived.lower() == "true"
-    status_filter = "TRUE" if is_archived else "FALSE"
+    status_filter = "is_read = TRUE" if is_archived else "is_read = FALSE"
+    
+    query_parts = [status_filter]
+    query_params = []
+    
+    if type:
+        query_parts.append("type = %s")
+        query_params.append(type)
+    
+    where_clause = " AND ".join(query_parts)
     
     # Get total count for badges/pagination
-    cursor.execute(f"SELECT COUNT(*) as count FROM notifications WHERE is_read = {status_filter}")
+    cursor.execute(f"SELECT COUNT(*) as count FROM notifications WHERE {where_clause}", tuple(query_params))
     total = cursor.fetchone()['count']
     
     # Get paginated items
+    final_params = tuple(query_params + [limit, skip])
     cursor.execute(f"""
         SELECT * FROM notifications 
-        WHERE is_read = {status_filter} 
+        WHERE {where_clause} 
         ORDER BY created_at DESC 
         LIMIT %s OFFSET %s
-    """, (limit, skip))
+    """, final_params)
     notes = cursor.fetchall()
     
     cursor.close()

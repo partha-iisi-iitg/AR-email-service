@@ -261,8 +261,15 @@ function renderSidebar(activePage) {
     const container = document.getElementById('sidebarNav');
     if (!container) return;
 
+    // Call for critical alerts on every sidebar render
+    fetchCriticalAlerts();
+
     container.innerHTML = `
         <nav>
+            <style>
+                @keyframes slideDown { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+                @keyframes pulse-icon { 0% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.3); opacity: 0.7; } 100% { transform: scale(1); opacity: 1; } }
+            </style>
             <ul>
                 <li><a href="index.html" class="${activePage === 'dashboard' ? 'active' : ''}"><i class="fas fa-home"></i>&nbsp; Dashboard</a></li>
                 <li><a href="examiners.html" class="${activePage === 'examiners' ? 'active' : ''}"><i class="fas fa-users"></i>&nbsp; Examiners</a></li>
@@ -331,6 +338,51 @@ async function updateNotificationBadge() {
         }
     } catch (e) {
         console.error("Failed to update badge", e);
+    }
+}
+
+async function fetchCriticalAlerts() {
+    try {
+        const res = await fetch(`${API_BASE}/notifications?type=critical&archived=false&limit=5`);
+        const data = await res.json();
+        const criticalNotes = data.items || [];
+        
+        let existingBanner = document.getElementById('criticalAlertBanner');
+        if (criticalNotes.length > 0) {
+            if (!existingBanner) {
+                existingBanner = document.createElement('div');
+                existingBanner.id = 'criticalAlertBanner';
+                existingBanner.style = `
+                    background: #991b1b;
+                    color: white;
+                    padding: 0.75rem 1.5rem;
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    font-size: 0.85rem;
+                    font-weight: 700;
+                    position: sticky;
+                    top: 0;
+                    z-index: 9999;
+                    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+                    animation: slideDown 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+                `;
+                document.body.prepend(existingBanner);
+            }
+            existingBanner.innerHTML = `
+                <div style="display:flex; align-items:center; gap: 1rem;">
+                    <i class="fas fa-exclamation-triangle" style="font-size: 1.25rem; color: #fca5a5; animation: pulse-icon 1.5s infinite;"></i>
+                    <span style="letter-spacing: 0.3px;">SYSTEM ALERT: ${criticalNotes.length} Student evaluation processes have STALLED (All examiners exhausted).</span>
+                </div>
+                <a href="notifications.html" style="background: white; color: #b91c1c; padding: 6px 16px; border-radius: 6px; text-decoration: none; font-size: 0.75rem; box-shadow: 0 2px 4px rgba(0,0,0,0.2); transition: all 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                    TAKE ACTION &nbsp;<i class="fas fa-arrow-right"></i>
+                </a>
+            `;
+        } else if (existingBanner) {
+            existingBanner.remove();
+        }
+    } catch (e) {
+        console.error("Critical alert check failed", e);
     }
 }
 

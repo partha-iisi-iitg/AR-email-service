@@ -149,4 +149,24 @@ def trigger_rotation(sid, is_indian, cursor):
                     
                     print(f"DEBUG: Automated rotation: Activated backup {next_ex['email']} for student {s_name}")
                     return True
+        else:
+            # CATEGORY EXHAUSTED: No active, No backups, but still need more acknowledgments
+            if acknowledged_count < required_count:
+                cursor.execute("SELECT name FROM students WHERE id = %s", (sid,))
+                s_name = cursor.fetchone()['name']
+                region = "Indian" if is_indian else "Overseas"
+                
+                # Check if we already have a critical alert for this student/region combo to avoid spam
+                cursor.execute("""
+                    SELECT id FROM notifications 
+                    WHERE type = 'critical' AND student_name = %s AND message LIKE %s
+                """, (s_name, f"All {region}%"))
+                
+                if not cursor.fetchone():
+                    cursor.execute("""
+                        INSERT INTO notifications (type, student_name, examiner_name, message)
+                        VALUES (%s, %s, %s, %s)
+                    """, ('critical', s_name, 'SYSTEM', f"All {region} examiners exhausted for {s_name}. Manual assignment required!"))
+                    print(f"CRITICAL: All {region} examiners exhausted for student {s_name}")
+
     return False
