@@ -9,6 +9,51 @@ let systemRequirements = { indian: 1, foreign: 1 };
 let sortColumn = 'name';
 let sortOrder = 'asc';
 let currentDashboardTab = 'all';
+let activeEditStudentId = null;
+let studentsData = {};
+
+function loadTinyMCE() {
+    return new Promise((resolve) => {
+        if (typeof tinymce !== 'undefined' || document.getElementById('tinymce-script')) {
+            resolve();
+            return;
+        }
+        const script = document.createElement('script');
+        script.id = 'tinymce-script';
+        script.src = '/tinymce/js/tinymce/tinymce.min.js';
+        script.onload = resolve;
+        script.onerror = resolve; // Graceful degradation
+        document.head.appendChild(script);
+    });
+}
+
+function initTinyMCE(selector) {
+    loadTinyMCE().then(() => {
+        if (typeof tinymce === 'undefined') return;
+        var id = selector.replace('#', '');
+        if (tinymce.get(id)) return; // already healthy, skip
+
+        tinymce.init({
+            selector: selector,
+            license_key: 'gpl',
+            base_url: '/tinymce/js/tinymce',
+            suffix: '.min',
+            plugins: 'charmap link lists',
+            toolbar: 'undo redo | bold italic | charmap | numlist bullist',
+            toolbar_mode: 'wrap',
+            height: 180,
+            menubar: false,
+            skin: 'oxide-dark',
+            content_css: 'dark',
+            inline: false,
+            setup: function (editor) {
+                editor.on('change input', function () {
+                    editor.save(); // sync to textarea on every keystroke
+                });
+            }
+        });
+    });
+}
 
 function setDashboardTab(tab) {
     currentDashboardTab = tab;
@@ -236,17 +281,16 @@ function showModal(id) {
     document.getElementById(id).style.display = 'flex';
     if (id === 'accountModal') loadAccountsList();
     if (id === 'addStudentModal') {
-        if (tinymce.get('manualThesisTitle')) {
+        if (typeof tinymce !== 'undefined' && tinymce.get('manualThesisTitle')) {
             tinymce.get('manualThesisTitle').setContent('');
         } else {
-            // Double rAF: waits for the browser to actually paint the modal
-            // before TinyMCE tries to measure the textarea dimensions.
-            requestAnimationFrame(() => requestAnimationFrame(() => initTinyMCE('#manualThesisTitle')));
+            // Wait for modal CSS transitions to complete before measuring dimensions
+            setTimeout(() => initTinyMCE('#manualThesisTitle'), 250);
         }
     }
     if (id === 'editStudentModal') {
-        if (!tinymce.get('editThesisTitle')) {
-            requestAnimationFrame(() => requestAnimationFrame(() => initTinyMCE('#editThesisTitle')));
+        if (typeof tinymce === 'undefined' || !tinymce.get('editThesisTitle')) {
+            setTimeout(() => initTinyMCE('#editThesisTitle'), 250);
         }
     }
 }
@@ -677,7 +721,7 @@ async function handleManualSave() {
     const data = {
         student_name: document.getElementById('manualName').value,
         student_id: document.getElementById('manualRoll').value,
-        thesis_title: tinymce.get('manualThesisTitle') ? tinymce.get('manualThesisTitle').getContent() : document.getElementById('manualThesisTitle').value,
+        thesis_title: (typeof tinymce !== 'undefined' && tinymce.get('manualThesisTitle')) ? tinymce.get('manualThesisTitle').getContent() : document.getElementById('manualThesisTitle').value,
         department: document.getElementById('manualDept').value,
         thesis_submission_date: document.getElementById('manualThesisDate').value || null,
         synopsis_seminar_date: document.getElementById('manualSynopsisDate').value || null,
@@ -791,9 +835,6 @@ async function loadStudentsForManagement() {
     }
 }
 
-let activeEditStudentId = null;
-let studentsData = {};
-
 function openEditStudentModal(id) {
     const s = studentsData[id];
     if (!s) return;
@@ -802,7 +843,7 @@ function openEditStudentModal(id) {
     document.getElementById('editRoll').value = s.roll_no;
     document.getElementById('editName').value = s.name;
     const thesisTitle = s.thesis_title || '';
-    if (tinymce.get('editThesisTitle')) {
+    if (typeof tinymce !== 'undefined' && tinymce.get('editThesisTitle')) {
         tinymce.get('editThesisTitle').setContent(thesisTitle);
     } else {
         document.getElementById('editThesisTitle').value = thesisTitle;
@@ -867,7 +908,7 @@ function openEditStudentModal(id) {
 async function updateStudent() {
     const roll = document.getElementById('editRoll').value;
     const name = document.getElementById('editName').value;
-    const thesisTitle = tinymce.get('editThesisTitle') ? tinymce.get('editThesisTitle').getContent() : document.getElementById('editThesisTitle').value;
+    const thesisTitle = (typeof tinymce !== 'undefined' && tinymce.get('editThesisTitle')) ? tinymce.get('editThesisTitle').getContent() : document.getElementById('editThesisTitle').value;
     const dept = document.getElementById('editDept').value;
     const thesisDate = document.getElementById('editThesisDate').value || null;
     const synopsisDate = document.getElementById('editSynopsisDate').value || null;

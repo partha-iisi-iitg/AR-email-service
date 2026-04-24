@@ -7,33 +7,7 @@
     <title>PhD Email Supervisor - Dashboard</title>
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script src="tinymce/js/tinymce/tinymce.min.js"></script>
-    <script>
-        function initTinyMCE(selector) {
-            if (typeof tinymce === 'undefined') return;
-            var id = selector.replace('#', '');
-            if (tinymce.get(id)) return; // already healthy, skip
-
-            tinymce.init({
-                selector: selector,
-                license_key: 'gpl',
-                base_url: '/tinymce/js/tinymce',
-                suffix: '.min',
-                plugins: 'charmap link lists',
-                toolbar: 'undo redo | bold italic | charmap | numlist bullist',
-                toolbar_mode: 'wrap',
-                height: 180,
-                menubar: false,
-                skin: 'oxide-dark',
-                content_css: 'dark',
-                setup: function (editor) {
-                    editor.on('change input', function () {
-                        editor.save(); // sync to textarea on every keystroke
-                    });
-                }
-            });
-        }
-    </script>
+    <script src="app.js" defer></script>
 </head>
 
 <body data-page="dashboard">
