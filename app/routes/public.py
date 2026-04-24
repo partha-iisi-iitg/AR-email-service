@@ -51,7 +51,7 @@ PUBLIC_STYLE = """
 """
 
 @router.get("/acknowledge/{token}", response_class=HTMLResponse)
-async def acknowledge_receipt(token: str):
+async def acknowledge_receipt(request: Request, token: str):
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
     try:
@@ -75,6 +75,26 @@ async def acknowledge_receipt(token: str):
             </body></html>
             """)
         
+        # --- EMAIL SCANNER PROTECTION / CONFIRMATION BOX ---
+        if request.query_params.get("confirm") != "true":
+            return HTMLResponse(content=f"""
+            <html>{PUBLIC_STYLE}<body>
+                <div class='card'>
+                    <div class='icon'>📝</div>
+                    <h1>Confirm Acceptance</h1>
+                    <p>Are you sure you want to accept the thesis evaluation invitation for this student?</p>
+                    <div style="margin-top: 2rem;">
+                        <form method="GET" action="">
+                            <input type="hidden" name="confirm" value="true">
+                            <button type="submit" style="background:var(--success); color:white; border:none; padding:12px 25px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:1rem; width:100%;">
+                                Yes, I confirm my Acceptance
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </body></html>
+            """)
+
         cursor.execute("UPDATE examiners SET status = 'acknowledged' WHERE id = %s", (examiner['id'],))
         cursor.execute("INSERT INTO audit_logs (examiner_id, action, details) VALUES (%s, %s, %s)", (examiner['id'], 'acknowledged', 'Examiner accepted via link'))
         
@@ -119,7 +139,7 @@ async def acknowledge_receipt(token: str):
         conn.close()
 
 @router.get("/reject/{token}", response_class=HTMLResponse)
-async def reject_invitation(token: str):
+async def reject_invitation(request: Request, token: str):
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
     try:
@@ -129,6 +149,26 @@ async def reject_invitation(token: str):
         
         if ex['status'] in ['acknowledged', 'rejected', 'skipped']:
              return HTMLResponse(content=f"<html>{PUBLIC_STYLE}<body><div class='card'><h1>Status Locked</h1><p>This link has already been used.</p></div></body></html>")
+
+        # --- EMAIL SCANNER PROTECTION / CONFIRMATION BOX ---
+        if request.query_params.get("confirm") != "true":
+            return HTMLResponse(content=f"""
+            <html>{PUBLIC_STYLE}<body>
+                <div class='card danger'>
+                    <div class='icon'>⚠️</div>
+                    <h1>Confirm Rejection</h1>
+                    <p>Are you sure you want to decline this thesis evaluation invitation?</p>
+                    <div style="margin-top: 2rem;">
+                        <form method="GET" action="">
+                            <input type="hidden" name="confirm" value="true">
+                            <button type="submit" style="background:var(--danger); color:white; border:none; padding:12px 25px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:1rem; width:100%;">
+                                Yes, I Decline
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </body></html>
+            """)
 
         cursor.execute("UPDATE examiners SET status = 'rejected' WHERE id = %s", (ex['id'],))
         cursor.execute("SELECT name FROM students WHERE id = %s", (ex['student_id'],))
@@ -158,7 +198,7 @@ async def reject_invitation(token: str):
         conn.close()
 
 @router.get("/examine/{token}", response_class=HTMLResponse)
-async def examiner_portal(token: str):
+async def examiner_portal(request: Request, token: str):
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
     try:
@@ -173,7 +213,27 @@ async def examiner_portal(token: str):
         data = cursor.fetchone()
         
         if not data:
-            return HTMLResponse(content="<html><body><h1>Link Invalid or Access Denied</h1></body></html>")
+            return HTMLResponse(content=f"<html>{PUBLIC_STYLE}<body><div class='card danger'><h1>Link Invalid or Access Denied</h1></div></body></html>")
+
+        # --- CONSISTENT CONFIRMATION BOX FOR ALL EMAIL LINKS ---
+        if request.query_params.get("confirm") != "true":
+            return HTMLResponse(content=f"""
+            <html>{PUBLIC_STYLE}<body>
+                <div class='card'>
+                    <div class='icon'>🔐</div>
+                    <h1>Access Portal securely</h1>
+                    <p>You are about to access the secure thesis document portal and evaluation form for <strong>{data['student_name']}</strong>.</p>
+                    <div style="margin-top: 2rem;">
+                        <form method="GET" action="">
+                            <input type="hidden" name="confirm" value="true">
+                            <button type="submit" style="background:var(--primary); color:white; border:none; padding:12px 25px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:1rem; width:100%;">
+                                Enter Secure Portal
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </body></html>
+            """)
 
         # Create download links
         # Files are stored as 'uploads/roll_no/filename'

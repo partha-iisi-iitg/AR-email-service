@@ -498,6 +498,10 @@
                 return;
             }
 
+            if (!confirm("Are you sure you want to submit your final thesis evaluation? This action cannot be undone and will officially record your grades and bank details.")) {
+                return;
+            }
+
             const btn = document.getElementById('submitBtn');
             btn.disabled = true;
             btn.innerText = "Submitting...";
