@@ -181,7 +181,10 @@ function renderSidebar(activePage) {
             <li>
             <li>
                 <details class="nav-details" ${activePage === 'dashboard' ? 'open' : ''}>
-                    <summary><i class="fas fa-user-graduate"></i>&nbsp; Manage Students</summary>
+                    <summary style="display:flex; justify-content:space-between; align-items:center">
+                        <span><i class="fas fa-user-graduate"></i>&nbsp; Manage Students</span>
+                        <i class="fas fa-chevron-right chevron-icon"></i>
+                    </summary>
                     <ul class="sub-nav">
                         <li><a href="#" onclick="showModal('addStudentModal')"><i class="fas fa-plus-circle"></i> Add Student</a></li>
                         <li><a href="students.html" class="${activePage === 'students' ? 'active' : ''}"><i class="fas fa-users-cog"></i> Edit/Delete</a></li>
