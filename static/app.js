@@ -322,6 +322,11 @@ function renderTablePage() {
         const indianStatus = summarizeExaminers(s.examiners.filter(ex => ex.is_indian));
         const foreignStatus = summarizeExaminers(s.examiners.filter(ex => !ex.is_indian));
 
+        const reportsHtml = s.examiners
+            .filter(ex => ex.status === 'submitted')
+            .map(ex => `<button class="btn" style="padding:0.2rem 0.5rem; background:rgba(16, 185, 129, 0.1); color:#10b981; border:1px solid rgba(16, 185, 129, 0.2)" onclick="viewReport(${ex.id})" title="View Report from ${ex.name}"><i class="fas fa-file-contract"></i></button>`)
+            .join(' ');
+
         tr.innerHTML = `
             <td>${start + index + 1}</td>
             <td>
@@ -330,12 +335,16 @@ function renderTablePage() {
                         <div style="font-weight:600">${s.name} ${isComplete ? '<i class="fas fa-check-circle" style="color:var(--success)"></i>' : ''}</div>
                         <div style="font-size:0.75rem; color:var(--text-muted)">${s.roll_no}</div>
                     </div>
-                    ${isComplete ? '<span class="badge" style="background:var(--success); color:white; font-size:0.6rem">COMPLETE</span>' : ''}
                 </div>
             </td>
             <td>${s.department}</td>
             <td>${indianStatus}</td>
             <td>${foreignStatus}</td>
+            <td>
+                <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center; min-height:40px;">
+                    ${reportsHtml || '<span style="color:var(--text-muted); font-size:0.7rem">None</span>'}
+                </div>
+            </td>
             <td>
                 <button class="btn" style="background:#6366f1; font-weight:600;" onclick="viewDetails(${JSON.stringify(s).replace(/"/g, '&quot;')})">Manage</button>
             </td>
@@ -1327,6 +1336,8 @@ function injectGlobalModals() {
                     <button class="btn btn-primary" onclick="handleConfirm(true)">Confirm</button>
                 </div>
             </div>
+        </div>
+
         <!-- Report Modal -->
         <div id="reportModal" class="modal-overlay" onclick="if(event.target === this) closeModal('reportModal')">
             <div class="modal" style="width: 800px; max-height: 90vh; overflow-y: auto;">

@@ -249,6 +249,42 @@
             align-items: center;
             justify-content: center;
             text-align: center;
+            padding: 2rem;
+        }
+
+        .tooltip {
+            position: relative;
+            display: inline-block;
+            cursor: help;
+            color: var(--primary);
+            margin-left: 0.5rem;
+        }
+
+        .tooltip .tooltipcontent {
+            visibility: hidden;
+            width: 250px;
+            background-color: var(--card-bg);
+            color: #fff;
+            text-align: left;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -125px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            border: 1px solid var(--border);
+            font-size: 0.8rem;
+            font-weight: 400;
+            line-height: 1.4;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.4);
+        }
+
+        .tooltip:hover .tooltipcontent {
+            visibility: visible;
+            opacity: 1;
         }
     </style>
 </head>
@@ -292,7 +328,7 @@
                     </div>
                 </a>
                 <a href="{{PLAGIARISM_URL}}" target="_blank" class="doc-btn">
-                    <i class="fas fa-shield-halved"></i>
+                    <i class="fas fa-file-pdf"></i>
                     <div>
                         <div style="font-weight: 600;">Plagiarism Report</div>
                         <div style="font-size: 0.75rem; color: var(--text-muted);">Verification File</div>
@@ -311,28 +347,28 @@
                         <label class="option-card">
                             <input type="radio" name="recommendation" value="1" required>
                             <div>
-                                <strong>Category 1</strong>
+                                <strong>Option 1</strong>
                                 <p style="font-size: 0.85rem; margin-top: 0.2rem;">The thesis in its present form is commended for the award of the Ph.D. degree.</p>
                             </div>
                         </label>
                         <label class="option-card">
                             <input type="radio" name="recommendation" value="2">
                             <div>
-                                <strong>Category 2</strong>
+                                <strong>Option 2</strong>
                                 <p style="font-size: 0.85rem; margin-top: 0.2rem;">The thesis is commended for the award of the Ph.D. degree. Suggestions for improvement may be considered at the viva voce. Revised thesis need not be sent to me.</p>
                             </div>
                         </label>
                         <label class="option-card">
                             <input type="radio" name="recommendation" value="3">
                             <div>
-                                <strong>Category 3</strong>
+                                <strong>Option 3</strong>
                                 <p style="font-size: 0.85rem; margin-top: 0.2rem;">The thesis should be revised. I would like to see the revised thesis before I give further recommendations.</p>
                             </div>
                         </label>
                         <label class="option-card">
                             <input type="radio" name="recommendation" value="4">
                             <div>
-                                <strong>Category 4</strong>
+                                <strong>Option 4</strong>
                                 <p style="font-size: 0.85rem; margin-top: 0.2rem;">The thesis is not acceptable for the award of the Ph.D. degree.</p>
                             </div>
                         </label>
@@ -383,8 +419,13 @@
                             <input type="text" name="ifsc_code" placeholder="IFSC for India, SWIFT for Foreign" required>
                         </div>
                         <div class="form-group">
-                            <label>PAN Number (For Indian Examiners)</label>
-                            <input type="text" name="pan_no" placeholder="PAN Number">
+                            <label>
+                                TAX IDENTIFICATION NUMBER 
+                                <span class="tooltip"><i class="fas fa-info-circle"></i>
+                                    <span class="tooltipcontent">For Indian Examiners, please provide your 10-digit PAN. For International Examiners, provide your SSN, EIN, or equivalent local Tax ID required for honorarium processing.</span>
+                                </span>
+                            </label>
+                            <input type="text" name="pan_no" placeholder="PAN / SSN / Tax ID">
                         </div>
                         <div class="form-group">
                             <label>Bank Branch Address</label>
