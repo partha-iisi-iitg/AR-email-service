@@ -1,6 +1,6 @@
-# 🎓 Academic Research Hub: Operations Manual
+# 🎓 IITG Automation Mailer: Operations Manual
 
-Welcome to the **Academic Research Hub**. This guide explains how to effectively use the PhD Examiner Management System to automate communications and track a student's thesis evaluation lifecycle.
+Welcome to the **IITG Automation Mailer**. This guide explains how to effectively use the PhD Examiner Management System to automate communications and track a student's thesis evaluation lifecycle.
 
 ---
 
@@ -91,4 +91,4 @@ If you need to update information:
 - **Activity Hub**: Check your notifications daily to see which backups have been automatically activated.
 
 ---
-**Academic Research Hub**
+**IITG Automation Mailer**

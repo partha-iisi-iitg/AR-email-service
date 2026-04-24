@@ -1,4 +1,11 @@
 const API_BASE = '/api/admin';
+/**
+ * Automation Mailer: Ph.D. Examiner Management Suite
+ * Developed by: Partha Choudhury
+ * Email: contact [at] partha51613.com
+ * (c) 2026 Academic Research | IITG
+ */
+
 let allStudents = [];
 let filteredStudents = [];
 let currentPage = 1;
@@ -293,6 +300,10 @@ function renderSidebar(activePage) {
             <div style="margin-top: 1.5rem; padding: 0.75rem 1rem; background: rgba(255,255,255,0.02); border-radius: 8px; display: flex; align-items: center; gap: 10px; font-size: 0.75rem; color: var(--text-muted);">
                 <div id="sidebarHeartbeatDot" class="status-dot"></div>
                 <span id="sidebarHeartbeatText">Checking System...</span>
+            </div>
+            <div style="margin-top: auto; padding: 1.5rem 1rem 0; font-size: 0.65rem; color: var(--text-muted); opacity: 0.7; letter-spacing: 0.3px;">
+                Developed with ❤️ by <br>
+                <span style="color: var(--primary); font-weight: 700;">Academic Research</span>
             </div>
         </nav>
     `;

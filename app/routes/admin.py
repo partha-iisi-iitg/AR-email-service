@@ -1,3 +1,9 @@
+"""
+Automation Mailer: Admin Routes & Logic
+Developed by: Partha Choudhury (contact [at] partha51613.com)
+(c) 2026 Academic Research | IITG
+"""
+
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Body
 from app.database import get_db_connection
 from app.services.excel_service import process_examiner_excel

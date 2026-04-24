@@ -1,6 +1,6 @@
 # System Deployment & Production Setup Guide
 
-This document provides the official procedure for deploying the **Academic Research Hub** Ph.D. Examiner Management Suite into a production environment.
+This document provides the official procedure for deploying the **IITG Automation Mailer** Ph.D. Examiner Management Suite into a production environment.
 
 ---
 
@@ -70,7 +70,7 @@ In a production environment, the application must run as a background service.
 Create a service file at `/etc/systemd/system/research-hub.service`:
 ```ini
 [Unit]
-Description=Academic Research Hub Service
+Description=IITG Automation Mailer Service
 After=network.target
 
 [Service]

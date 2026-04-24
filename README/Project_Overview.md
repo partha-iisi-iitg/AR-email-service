@@ -1,7 +1,7 @@
-# Academic Research Hub: Ph.D. Examiner Management Suite
+# IITG Automation Mailer: Ph.D. Examiner Management Suite
 
 ## 🚀 Overview
-The **Academic Research Hub** is a professional automation suite designed for university academic departments to manage the Ph.D. thesis examiner invitation lifecycle. It replaces manual email tracking with a "Set and Forget" automation system that handles invitations, multi-stage reminders, backup rotation, and real-time status auditing.
+The **IITG Automation Mailer** is a professional automation suite designed for university academic departments to manage the Ph.D. thesis examiner invitation lifecycle. It replaces manual email tracking with a "Set and Forget" automation system that handles invitations, multi-stage reminders, backup rotation, and real-time status auditing.
 
 ### Key Logic: "Intelligent Rotation"
 The system monitors examiners in real-time. If an examiner declines or fails to respond within the configured timeframe, the system **instantly and automatically** activates the next prioritized backup examiner, ensuring the thesis evaluation remains on schedule without manual intervention.
@@ -51,7 +51,7 @@ The system monitors examiners in real-time. If an examiner declines or fails to 
 │   └── services/
 │       ├── email_service.py    # Branded templates & SMTP logic
 │       └── reminder_service.py # Core Rotation & Automation Logic
-├── static/                 # Web UI (Research Hub)
+├── static/                 # Web UI (Automation Mailer)
 │   ├── login.html          # Secure Entry Point
 │   ├── app.js              # State Management, Tabs & Filtering
 │   ├── index.html          # Main Dashboard

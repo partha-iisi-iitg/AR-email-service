@@ -1,3 +1,9 @@
+"""
+Automation Mailer: Ph.D. Examiner Management Suite
+Developed by: Partha Choudhury (contact [at] partha51613.com)
+(c) 2026 Academic Research | IITG
+"""
+
 from fastapi import FastAPI, Request, Response, Depends, HTTPException
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
