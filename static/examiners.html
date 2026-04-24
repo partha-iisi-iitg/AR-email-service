@@ -89,7 +89,16 @@
                     const key = ex.email ? ex.email.toLowerCase() : `unknown_${ex.id}`;
                     if (!grouped[key]) {
                         grouped[key] = { ...ex, studentsList: [] };
+                    } else if (ex.bank_name && (!grouped[key].bank_name || grouped[key].bank_name.trim() === '')) {
+                        // Inherit bank details from older records if the newest record was empty
+                        grouped[key].account_holder_name = ex.account_holder_name;
+                        grouped[key].bank_name = ex.bank_name;
+                        grouped[key].account_no = ex.account_no;
+                        grouped[key].ifsc_code = ex.ifsc_code;
+                        grouped[key].pan_no = ex.pan_no;
+                        grouped[key].bank_address = ex.bank_address;
                     }
+
                     if (ex.student_name || ex.student_roll) {
                          grouped[key].studentsList.push({
                              name: ex.student_name,
@@ -100,7 +109,7 @@
                     }
                 });
                 
-                allExaminers = Object.values(grouped);
+                allExaminers = Object.values(grouped).filter(ex => ex.bank_name && ex.bank_name.trim() !== '');
                 filteredExaminers = [...allExaminers];
                 renderExaminers();
             } catch (e) {
